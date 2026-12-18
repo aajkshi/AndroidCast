@@ -1,0 +1,58 @@
+{
+  "name": "androidcast-windows",
+  "version": "1.3.0",
+  "description": "AndroidCast for Windows - 用電腦控制 Android 手機（投屏、鍵鼠控制、音訊同步、無線連線、檔案互傳）",
+  "author": "阿樂 <aajkshi@gmail.com>",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build:win": "electron-builder --win --x64",
+    "build:win:zip": "electron-builder --win zip --x64"
+  },
+  "devDependencies": {
+    "electron": "^32.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.ale.androidcast",
+    "productName": "AndroidCast",
+    "copyright": "Copyright © 2026 阿樂 (aajkshi@gmail.com)",
+    "directories": {
+      "output": "dist-win"
+    },
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    }
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4"
+  }
+}

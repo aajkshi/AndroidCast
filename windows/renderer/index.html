@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AndroidCast - Windows 版</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">📱</div>
+        <div class="brand-meta">
+          <div class="brand-name">AndroidCast</div>
+          <div class="brand-sub">Windows 控 Android 助手</div>
+        </div>
+        <span class="badge-ver">v1.3</span>
+      </div>
+
+      <nav class="nav-list">
+        <div class="nav-section">功能選單</div>
+        <button class="nav-item active" data-tab="mirror">🖥️ 投屏控制</button>
+        <button class="nav-item" data-tab="wireless">📶 無線連線</button>
+        <button class="nav-item" data-tab="files">📂 檔案互傳</button>
+        <button class="nav-item" data-tab="guide">📖 USB 偵錯教學</button>
+        <button class="nav-item" data-tab="settings">⚙️ 設定與回報</button>
+      </nav>
+
+      <div class="device-sidebar">
+        <div class="nav-section">已連接裝置 (<span id="deviceCount">0</span>)</div>
+        <div id="sidebarDevices" class="sidebar-devices-list">
+          <div class="muted-small">尚未偵測到手機</div>
+        </div>
+      </div>
+
+      <div class="author-footer clickable" id="btnAuthorFooter" title="查看關於作者與聯絡方式">
+        <div class="author-avatar sm">樂</div>
+        <div class="author-meta">
+          <div class="author-name">作者：阿樂</div>
+          <div class="author-email">aajkshi@gmail.com</div>
+        </div>
+        <span class="muted-small">›</span>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-area">
+      <header class="topbar">
+        <div class="topbar-title" id="topbarTitle">投屏控制</div>
+        <div class="topbar-actions">
+          <button class="btn-ghost" id="btnRefresh">🔄 重新掃描</button>
+          <button class="btn-ghost" id="btnRestartADB">⚡ 重啟 ADB</button>
+          <button class="btn-ghost" id="btnTopBugReport">🐞 錯誤回報</button>
+        </div>
+      </header>
+
+      <div id="toastBanner" class="toast hidden"></div>
+
+      <!-- Tab: Mirror -->
+      <section class="tab-panel active" id="tab-mirror">
+        <div id="missingToolsAlert" class="alert-warn hidden">
+          <div>
+            <strong>尚未偵測到 adb.exe / scrcpy.exe</strong>
+            <div class="muted-small">請先雙擊專案資料夾中的 <code>1-安裝核心工具.bat</code> 自動下載官方核心元件。</div>
+          </div>
+        </div>
+
+        <div class="hero-card" id="heroCard">
+          <div class="hero-left">
+            <div class="hero-icon">📱</div>
+            <div>
+              <h2 id="heroDeviceName">等待連接 Android 手機</h2>
+              <p id="heroDeviceSub">請用 USB 線連接手機（開啟「USB 偵錯」並切為傳輸檔案），或至「無線連線」配對 Wi-Fi。</p>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn-glass hidden" id="btnSwitchWifi">📶 轉 Wi-Fi</button>
+            <button class="btn-hero" id="btnStartMirror" disabled>▶ 開始控制手機</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>快捷遙控與擷取面板</h3>
+              <div class="muted-small">投屏視窗內可直接用滑鼠點擊、滾輪捲動、Ctrl+C / Ctrl+V 複製貼上</div>
+            </div>
+            <div class="btn-row">
+              <button class="btn-sm" id="btnOpenShots">🖼️ 截圖資料夾</button>
+              <button class="btn-sm" id="btnOpenVideos">🎬 錄影資料夾</button>
+            </div>
+          </div>
+
+          <div class="remote-grid">
+            <button class="remote-btn" data-key="4"><span>◀</span>返回 Back</button>
+            <button class="remote-btn" data-key="3"><span>🏠</span>首頁 Home</button>
+            <button class="remote-btn" data-key="187"><span>▢</span>多工切換</button>
+            <button class="remote-btn" data-key="24"><span>🔊</span>音量 +</button>
+            <button class="remote-btn" data-key="25"><span>🔉</span>音量 -</button>
+            <button class="remote-btn" data-key="164"><span>🔇</span>靜音 Mute</button>
+            <button class="remote-btn" data-key="26"><span>⏻</span>電源 / 喚醒</button>
+            <button class="remote-btn" id="btnNotify"><span>🔔</span>展開通知欄</button>
+            <button class="remote-btn" id="btnScreenshot"><span>📷</span>螢幕截圖</button>
+            <button class="remote-btn" id="btnPasteClip"><span>📋</span>貼上剪貼簿</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>投屏快捷設定</h3>
+          <div class="options-grid">
+            <label class="switch-row"><input type="checkbox" id="optAudio" checked /> 同步手機聲音到電腦（Android 11+）</label>
+            <label class="switch-row"><input type="checkbox" id="optAwake" checked /> 保持手機螢幕常亮</label>
+            <label class="switch-row"><input type="checkbox" id="optClipboard" checked /> 雙向剪貼簿同步（Ctrl+C / Ctrl+V）</label>
+            <label class="switch-row"><input type="checkbox" id="optScreenOff" /> 投屏時關閉手機螢幕（省電防偷窺）</label>
+            <label class="switch-row"><input type="checkbox" id="optRecord" /> 投屏時同步錄影（存為 MP4）</label>
+            <label class="switch-row"><input type="checkbox" id="optTop" /> 投屏視窗保持最上層</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Wireless -->
+      <section class="tab-panel" id="tab-wireless">
+        <div class="hero-card qr-hero">
+          <div class="qr-info">
+            <h2>📷 掃描 QR Code 秒連（0 打字推薦）</h2>
+            <p>1. 手機打開 <strong>設定 → 開發人員選項 → 無線偵錯</strong></p>
+            <p>2. 點選 <strong>「使用 QR 圖碼配對裝置」</strong> 掃描右側 QR Code</p>
+            <p>3. 掃完後系統會<strong>自動配對並自動連線</strong>！</p>
+            <div class="qr-status" id="qrStatusText">等待手機掃描 QR Code...</div>
+            <div class="btn-row" style="margin-top:10px;">
+              <button class="btn-glass" id="btnRegenQR">🔄 重新產生 QR Code</button>
+              <button class="btn-glass" id="btnScanMDNS">📡 掃描附近 Wi-Fi 手機</button>
+            </div>
+          </div>
+          <div class="qr-box">
+            <img id="qrImage" alt="QR Code" />
+            <div class="qr-caption">Android 11+ 原生支援</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>附近已開啟無線偵錯的手機（免查 IP / Port）</h3>
+            <button class="btn-sm" id="btnScanMDNS2">🔄 重新掃描</button>
+          </div>
+          <div id="mdnsList" class="list-box">
+            <div class="muted-small">請開啟手機的「無線偵錯」並確保連上同一個 Wi-Fi，再點重新掃描。</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>已記住的常用裝置</h3>
+          <div id="savedDevicesList" class="list-box">
+            <div class="muted-small">尚無記錄，Wi-Fi 連線成功後會自動記住。</div>
+          </div>
+        </div>
+
+        <details class="card">
+          <summary style="cursor:pointer;font-weight:600;font-size:14px;">進階：手動輸入 IP 與配對碼</summary>
+          <div style="margin-top:12px;">
+            <div class="input-row">
+              <input type="text" id="inputConnectAddr" placeholder="連線 IP:Port（例如 192.168.1.50:5555）" />
+              <button class="btn-primary" id="btnWifiConnect">直接連線</button>
+            </div>
+            <div class="input-row">
+              <input type="text" id="inputPairAddr" placeholder="配對 IP:Port（例 192.168.1.50:37891）" />
+              <input type="text" id="inputPairCode" placeholder="6 位配對碼" style="max-width:150px;" />
+              <button class="btn-ghost" id="btnWifiPair">手動配對</button>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <!-- Tab: Files -->
+      <section class="tab-panel" id="tab-files">
+        <div class="card drop-zone" id="dropZone">
+          <div class="drop-icon">⬆️</div>
+          <h3>將檔案拖曳到此處，立即傳送到手機 /sdcard/Download</h3>
+          <p class="muted-small">支援圖片、影片、文件；拖入 .apk 檔將自動幫你安裝到手機</p>
+          <button class="btn-primary" id="btnPickFiles">選擇檔案傳送...</button>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>最近傳輸記錄</h3>
+            <button class="btn-sm" id="btnOpenDownloads">📂 開啟下載資料夾</button>
+          </div>
+          <div id="transferList" class="list-box">
+            <div class="muted-small">尚無傳輸記錄</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: USB Guide -->
+      <section class="tab-panel" id="tab-guide">
+        <div class="hero-card">
+          <div class="hero-left">
+            <div class="hero-icon">📖</div>
+            <div>
+              <h2>如何開啟 Android「USB 偵錯 (USB Debugging)」</h2>
+              <p>首次使用只需設定一次（約 30 秒），之後插線或掃 QR Code 就能直接用電腦操作手機！</p>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="btn-hero" id="btnGuideRestartADB">⚡ 一鍵重啟 ADB</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>通用 4 步驟（適用所有 Android 手機）</h3>
+          <div class="list-box">
+            <div class="list-item"><span><strong>1. 開啟開發人員模式：</strong>打開手機「設定 → 關於手機 / 關於裝置」→ 連續點擊「版本號碼 (Build Number)」7 次。</span></div>
+            <div class="list-item"><span><strong>2. 開啟 USB 偵錯：</strong>回到「設定 → 系統設定 / 其他設定 → 開發人員選項」→ 打開「USB 偵錯 (USB Debugging)」。</span></div>
+            <div class="list-item"><span><strong>3. 切為傳輸檔案：</strong>接上 USB 資料傳輸線 → 下拉手機通知欄 → 點「透過 USB 充電中」→ 改選「傳輸檔案」。</span></div>
+            <div class="list-item"><span><strong>4. 點選允許：</strong>手機跳出「允許 USB 偵錯嗎？」→ 勾選「一律允許」並點「允許 (Allow)」即可！</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>⚠️ 各品牌必開設定（沒開可能會滑鼠點不動）</h3>
+          <div class="list-box">
+            <div class="list-item"><span><strong>realme / OPPO / OnePlus：</strong>開發人員選項滑到最底，務必開啟 <strong>「停用權限監控 (Disable Permission Monitoring)」</strong>。</span></div>
+            <div class="list-item"><span><strong>小米 / 紅米 / POCO：</strong>務必同時開啟 <strong>「USB 偵錯（安全設定）」</strong> 與 <strong>「透過 USB 安裝」</strong>。</span></div>
+            <div class="list-item"><span><strong>Samsung 三星 / Pixel / Sony：</strong>依通用 4 步驟開啟即可（三星的版本號碼在「關於手機 → 軟體資訊」內）。</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Settings -->
+      <section class="tab-panel" id="tab-settings">
+        <div class="card">
+          <h3>核心引擎狀態</h3>
+          <div class="status-row"><span>ADB (adb.exe)</span><code id="adbPathLabel">檢查中...</code></div>
+          <div class="status-row"><span>scrcpy (scrcpy.exe)</span><code id="scrcpyPathLabel">檢查中...</code></div>
+        </div>
+
+        <div class="card">
+          <h3>畫質與編碼設定</h3>
+          <div class="form-grid">
+            <label>最高解析度
+              <select id="optMaxRes">
+                <option value="0">原始解析度</option>
+                <option value="1920" selected>1080p (1920)</option>
+                <option value="1280">720p (1280)</option>
+                <option value="1024">流暢 (1024)</option>
+              </select>
+            </label>
+            <label>視訊編碼
+              <select id="optCodec">
+                <option value="h264" selected>H.264（相容性最佳）</option>
+                <option value="h265">H.265 / HEVC（高畫質省頻寬）</option>
+              </select>
+            </label>
+            <label>最高幀率 FPS
+              <select id="optFPS">
+                <option value="30">30 FPS</option>
+                <option value="60" selected>60 FPS（推薦）</option>
+                <option value="120">120 FPS</option>
+              </select>
+            </label>
+            <label>位元率 (Mbps)
+              <select id="optBitrate">
+                <option value="4">4 Mbps</option>
+                <option value="8" selected>8 Mbps（推薦）</option>
+                <option value="16">16 Mbps（高畫質）</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="card author-card-pro">
+          <div class="author-pro-top">
+            <div class="author-avatar lg">樂</div>
+            <div class="author-pro-info">
+              <div class="author-title-row">
+                <h3>阿樂</h3>
+                <span class="pill-blue">作者 / 開發者</span>
+                <span class="pill-teal">v1.3.0</span>
+              </div>
+              <p class="muted-small">致力於打造輕量、無廣告、超低延遲的跨平台 Android 控機工具，讓你在 Mac 與 Windows 上都能流暢操作手機。</p>
+            </div>
+          </div>
+          <div class="author-divider"></div>
+          <div class="author-contact-row">
+            <div class="email-pill">✉️ <code>aajkshi@gmail.com</code></div>
+            <button class="btn-ghost" id="btnCopyEmail">📋 複製信箱</button>
+            <a class="btn-primary link-btn" href="mailto:aajkshi@gmail.com?subject=AndroidCast%20%E4%BD%BF%E7%94%A8%E5%9B%9E%E9%A5%8B">✈️ 寫信給阿樂</a>
+          </div>
+          <div class="author-meta-row">
+            <span>💻 macOS &amp; Windows 雙平台</span>
+            <span>⚙️ 核心引擎：ADB + scrcpy 3.1</span>
+            <span style="margin-left:auto;">© 2026 阿樂</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🐞 錯誤回報與診斷日誌 (LOG)</h3>
+          <p class="muted-small">自動收集系統環境、裝置狀態、投屏設定與錯誤日誌，一鍵寄到 aajkshi@gmail.com 回報問題。</p>
+          <div class="input-row">
+            <input type="text" id="inputBugNote" placeholder="選填：簡述遇到的問題（例如：投屏黑畫面、無法點擊、Wi-Fi 配對失敗）" />
+          </div>
+          <div class="btn-row" style="margin-top:12px;">
+            <button class="btn-primary" id="btnSendBugEmail">✉️ 一鍵寄信回報給阿樂</button>
+            <button class="btn-ghost" id="btnCopyBugReport">📋 複製診斷日誌</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

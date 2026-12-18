@@ -1,0 +1,12 @@
+# macOS & SwiftPM
+.DS_Store
+.build/
+.swiftpm/
+dist/
+
+# Windows & Electron
+windows/node_modules/
+windows/dist-win/
+windows/bin/
+*.log
+npm-debug.log*
