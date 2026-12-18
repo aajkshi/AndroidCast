@@ -12,9 +12,9 @@ struct WirelessConnectView: View {
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("超簡單無線連線 (Wi-Fi)")
+                        Text(vm.t("wireless.title"))
                             .font(.title2.bold())
-                        Text("免插線、免查 IP！手機與 Mac 連上同一個 Wi-Fi 就能掃碼或一鍵連線。")
+                        Text(vm.t("wireless.sub"))
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }
@@ -22,7 +22,7 @@ struct WirelessConnectView: View {
                     Button {
                         Task { await vm.scanMDNSServices() }
                     } label: {
-                        Label("掃描附近手機", systemImage: "dot.radiowaves.left.and.right")
+                        Label(vm.t("wireless.scanNearby"), systemImage: "dot.radiowaves.left.and.right")
                     }
                     .buttonStyle(.borderedProminent)
                     .disabled(!vm.toolPaths.isReady || vm.isScanningMDNS)
@@ -60,15 +60,15 @@ struct WirelessConnectView: View {
                     Image(systemName: "qrcode.viewfinder")
                         .font(.title2)
                         .foregroundColor(.white)
-                    Text("掃描 QR Code 秒連（0 打字推薦）")
+                    Text(vm.t("wireless.qrTitle"))
                         .font(.headline)
                         .foregroundColor(.white)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("1. 手機打開 **設定 → 開發人員選項 → 無線偵錯**")
-                    Text("2. 點選 **「使用 QR 圖碼配對裝置」**")
-                    Text("3. 對準右側 QR Code 掃一下，系統會**自動配對並連線**！")
+                    Text(vm.t("wireless.qrStep1"))
+                    Text(vm.t("wireless.qrStep2"))
+                    Text(vm.t("wireless.qrStep3"))
                 }
                 .font(.subheadline)
                 .foregroundColor(.white.opacity(0.92))

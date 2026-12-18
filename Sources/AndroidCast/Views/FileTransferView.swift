@@ -8,13 +8,13 @@ struct FileTransferView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 HStack {
-                    Text("檔案互傳與 APK 安裝")
+                    Text(vm.t("files.title"))
                         .font(.title2.bold())
                     Spacer()
                     Button {
                         vm.openFolder("Downloads/AndroidCast")
                     } label: {
-                        Label("開啟下載資料夾", systemImage: "folder")
+                        Label(vm.t("files.openDownloads"), systemImage: "folder")
                     }
                     .buttonStyle(.bordered)
                 }
@@ -35,13 +35,13 @@ struct FileTransferView: View {
                         Image(systemName: "arrow.up.doc.on.clipboard")
                             .font(.system(size: 32))
                             .foregroundColor(.accentColor)
-                        Text("將檔案拖曳到此處，立即傳送到手機 /sdcard/Download")
+                        Text(vm.t("files.dropTitle"))
                             .font(.headline)
-                        Text("支援圖片、影片、文件；拖入 .apk 檔將自動幫你安裝到手機")
+                        Text(vm.t("files.dropSub"))
                             .font(.caption)
                             .foregroundColor(.secondary)
 
-                        Button("或點此選擇檔案...") {
+                        Button(vm.t("files.pickFiles")) {
                             pickFilesToPush()
                         }
                         .buttonStyle(.bordered)

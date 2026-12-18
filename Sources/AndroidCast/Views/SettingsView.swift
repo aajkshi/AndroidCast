@@ -6,11 +6,30 @@ struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("設定與環境狀態")
+                Text(vm.t("settings.title"))
                     .font(.title2.bold())
 
+                // Language Switcher Card
+                GroupBox(vm.t("settings.language")) {
+                    HStack {
+                        Image(systemName: "globe")
+                            .foregroundColor(.accentColor)
+                        Picker(vm.t("settings.language"), selection: Binding(
+                            get: { vm.language },
+                            set: { vm.setLanguage($0) }
+                        )) {
+                            ForEach(AppLanguage.allCases) { lang in
+                                Text(lang.displayName).tag(lang)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                    }
+                    .padding(6)
+                }
+
                 // Dependency Status
-                GroupBox("核心引擎狀態 (ADB & scrcpy)") {
+                GroupBox(vm.t("settings.engine")) {
                     VStack(alignment: .leading, spacing: 12) {
                         statusRow(name: "ADB (Android Debug Bridge)", path: vm.toolPaths.adbPath)
                         statusRow(name: "scrcpy (投屏與鍵鼠控制引擎)", path: vm.toolPaths.scrcpyPath)
@@ -168,14 +187,14 @@ struct SettingsView: View {
                     HStack(spacing: 8) {
                         Text("阿樂")
                             .font(.title2.bold())
-                        Text("作者 / 開發者")
+                        Text(vm.t("settings.authorRole"))
                             .font(.caption.bold())
                             .padding(.horizontal, 9)
                             .padding(.vertical, 3)
                             .background(Color.accentColor.opacity(0.15))
                             .foregroundColor(.accentColor)
                             .clipShape(Capsule())
-                        Text("v1.3.1")
+                        Text("v1.4.0")
                             .font(.caption2.bold())
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
@@ -184,7 +203,7 @@ struct SettingsView: View {
                             .clipShape(Capsule())
                     }
 
-                    Text("致力於打造輕量、無廣告、超低延遲的跨平台 Android 控機工具，讓你在 Mac 與 Windows 上都能流暢操作手機。")
+                    Text(vm.t("settings.authorBio"))
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -213,16 +232,16 @@ struct SettingsView: View {
                     NSPasteboard.general.setString("aajkshi@gmail.com", forType: .string)
                     vm.showBanner("已複製作者信箱：aajkshi@gmail.com")
                 } label: {
-                    Label("複製信箱", systemImage: "doc.on.doc")
+                    Label(vm.t("settings.copyEmail"), systemImage: "doc.on.doc")
                 }
                 .buttonStyle(.bordered)
 
                 Button {
-                    if let url = URL(string: "mailto:aajkshi@gmail.com?subject=AndroidCast%20%E4%BD%BF%E7%94%A8%E5%9B%9E%E9%A5%8B") {
+                    if let url = URL(string: "mailto:aajkshi@gmail.com?subject=AndroidCast%20Feedback") {
                         NSWorkspace.shared.open(url)
                     }
                 } label: {
-                    Label("寫信給阿樂", systemImage: "paperplane.fill")
+                    Label(vm.t("settings.writeEmail"), systemImage: "paperplane.fill")
                 }
                 .buttonStyle(.borderedProminent)
 
@@ -263,16 +282,16 @@ struct SettingsView: View {
                         .font(.title3)
                         .foregroundColor(.orange)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("錯誤回報與診斷日誌 (LOG)")
+                        Text(vm.t("settings.reportTitle"))
                             .font(.headline)
-                        Text("本軟體預設不收集任何日誌。開啟後僅在本機暫存，絕不自動上傳，僅於你主動點選寄信時由你親自寄出。")
+                        Text(vm.t("settings.reportSub"))
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
                 }
 
                 Toggle(
-                    "同意收集本機錯誤診斷日誌 (LOG)（預設關閉，關閉時會立即清空日誌）",
+                    vm.t("settings.reportConsent"),
                     isOn: Binding(
                         get: { vm.allowLogCollection },
                         set: { vm.setLogCollectionConsent($0) }
@@ -280,7 +299,7 @@ struct SettingsView: View {
                 )
                 .toggleStyle(.switch)
 
-                TextField("選填：簡單描述遇到的問題（例如：投屏黑畫面、無法點擊、Wi-Fi 配對失敗）", text: $vm.bugReportNote)
+                TextField("...", text: $vm.bugReportNote)
                     .textFieldStyle(.roundedBorder)
                     .disabled(!vm.allowLogCollection)
 
@@ -288,7 +307,7 @@ struct SettingsView: View {
                     Button {
                         vm.sendDiagnosticReportEmail()
                     } label: {
-                        Label("一鍵寄信回報給阿樂", systemImage: "envelope.badge.fill")
+                        Label(vm.t("settings.reportSend"), systemImage: "envelope.badge.fill")
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.orange)
@@ -297,7 +316,7 @@ struct SettingsView: View {
                     Button {
                         vm.copyDiagnosticReport()
                     } label: {
-                        Label("複製診斷日誌", systemImage: "doc.on.doc")
+                        Label(vm.t("settings.reportCopy"), systemImage: "doc.on.doc")
                     }
                     .buttonStyle(.bordered)
                     .disabled(!vm.allowLogCollection)

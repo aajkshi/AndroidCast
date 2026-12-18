@@ -42,8 +42,19 @@ final class AppViewModel: ObservableObject {
     @Published var logs: [AppLogEntry] = []
     @Published var bugReportNote: String = ""
     @Published var allowLogCollection: Bool = false
+    @Published var language: AppLanguage = AppLanguage.systemDefault()
 
     private let logConsentKey = "AndroidCast.allowLogCollection"
+    private let languageKey = "AndroidCast.language"
+
+    func t(_ key: String) -> String {
+        L10n.t(key, language)
+    }
+
+    func setLanguage(_ lang: AppLanguage) {
+        language = lang
+        UserDefaults.standard.set(lang.rawValue, forKey: languageKey)
+    }
 
     // Custom paths
     @Published var customADBPath: String = UserDefaults.standard.string(forKey: ToolLocator.customADBKey) ?? ""
@@ -114,6 +125,10 @@ final class AppViewModel: ObservableObject {
         }
         // Default OFF unless user explicitly opts in
         allowLogCollection = UserDefaults.standard.bool(forKey: logConsentKey)
+        if let savedLang = UserDefaults.standard.string(forKey: languageKey),
+           let parsed = AppLanguage(rawValue: savedLang) {
+            language = parsed
+        }
     }
 
     func setLogCollectionConsent(_ allowed: Bool) {

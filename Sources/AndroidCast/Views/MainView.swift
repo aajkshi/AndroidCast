@@ -47,37 +47,51 @@ struct MainView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .automatic) {
+                Menu {
+                    ForEach(AppLanguage.allCases) { lang in
+                        Button {
+                            vm.setLanguage(lang)
+                        } label: {
+                            HStack {
+                                Text(lang.displayName)
+                                if vm.language == lang {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    Label(vm.language.displayName, systemImage: "globe")
+                }
+                .help(vm.t("settings.language"))
+
                 Button {
                     Task { await vm.refreshDevices() }
                 } label: {
-                    Label("重新掃描裝置", systemImage: "arrow.clockwise")
+                    Label(vm.t("toolbar.refresh"), systemImage: "arrow.clockwise")
                 }
-                .help("重新掃描 USB 與 Wi-Fi 裝置")
 
                 Button {
                     Task { await vm.restartADBAndRefresh() }
                 } label: {
-                    Label("重啟 ADB", systemImage: "bolt.horizontal.circle")
+                    Label(vm.t("toolbar.restartADB"), systemImage: "bolt.horizontal.circle")
                 }
-                .help("插線沒反應時點此重啟 ADB 服務")
 
                 Button {
                     vm.sendDiagnosticReportEmail()
                 } label: {
-                    Label("錯誤回報", systemImage: "ant.fill")
+                    Label(vm.t("toolbar.bugReport"), systemImage: "ant.fill")
                 }
-                .help("一鍵打包系統與錯誤診斷 LOG 並寄給作者阿樂")
 
                 if let device = vm.selectedDevice, device.state.isReady {
                     Button {
                         vm.toggleMirroring(for: device)
                     } label: {
                         Label(
-                            vm.isMirroring(device) ? "停止投屏" : "開始控制",
+                            vm.isMirroring(device) ? vm.t("toolbar.stop") : vm.t("toolbar.start"),
                             systemImage: vm.isMirroring(device) ? "stop.circle.fill" : "play.circle.fill"
                         )
                     }
-                    .help("快速啟動或停止手機投屏控制")
                 }
             }
         }
@@ -104,12 +118,12 @@ struct MainView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("AndroidCast")
                         .font(.headline.bold())
-                    Text("Mac 控 Android 助手")
+                    Text(vm.t("app.subtitle"))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
                 Spacer()
-                Text("v1.3")
+                Text("v1.4")
                     .font(.caption2.bold())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -123,7 +137,7 @@ struct MainView: View {
             Divider()
 
             List {
-                Section("功能選單") {
+                Section(vm.t("nav.section.menu")) {
                     ForEach(SidebarTab.allCases) { tab in
                         Button {
                             vm.selectedTab = tab
@@ -132,7 +146,7 @@ struct MainView: View {
                                 Image(systemName: tab.iconName)
                                     .frame(width: 20)
                                     .foregroundColor(vm.selectedTab == tab ? .white : tabColor(tab))
-                                Text(tab.rawValue)
+                                Text(tabTitle(tab))
                                     .font(.subheadline.weight(vm.selectedTab == tab ? .semibold : .regular))
                                     .foregroundColor(vm.selectedTab == tab ? .white : .primary)
                                 Spacer()
@@ -159,12 +173,12 @@ struct MainView: View {
                     }
                 }
 
-                Section("已連接裝置 (\(vm.devices.count))") {
+                Section("\(vm.t("nav.section.devices")) (\(vm.devices.count))") {
                     if vm.devices.isEmpty {
                         HStack(spacing: 8) {
                             Image(systemName: "iphone.slash")
                                 .foregroundColor(.secondary)
-                            Text("尚未偵測到手機")
+                            Text(vm.t("nav.noDevice"))
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -242,7 +256,7 @@ struct MainView: View {
                             .foregroundColor(.white)
                     }
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("作者：阿樂")
+                        Text(vm.t("author.label"))
                             .font(.caption.bold())
                             .foregroundColor(.primary)
                         Text("aajkshi@gmail.com")
@@ -260,6 +274,16 @@ struct MainView: View {
             }
             .buttonStyle(.plain)
             .help("查看關於作者與聯絡方式")
+        }
+    }
+
+    private func tabTitle(_ tab: SidebarTab) -> String {
+        switch tab {
+        case .mirror: return vm.t("nav.mirror")
+        case .wireless: return vm.t("nav.wireless")
+        case .files: return vm.t("nav.files")
+        case .guide: return vm.t("nav.guide")
+        case .settings: return vm.t("nav.settings")
         }
     }
 

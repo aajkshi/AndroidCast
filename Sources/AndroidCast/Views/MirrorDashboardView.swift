@@ -118,7 +118,7 @@ struct MirrorDashboardView: View {
                                     .fill(device.state.isReady ? Color(red: 0.35, green: 1.0, blue: 0.65) : Color.yellow)
                                     .frame(width: 9, height: 9)
                                     .shadow(color: device.state.isReady ? Color.green.opacity(0.8) : .clear, radius: 4)
-                                Text(vm.isMirroring(device) ? "投屏控制中" : device.state.displayText)
+                                Text(vm.isMirroring(device) ? vm.t("hero.mirroring") : device.state.displayText)
                                     .font(.subheadline.weight(.medium))
                                     .foregroundColor(.white.opacity(0.95))
                             }
@@ -144,7 +144,7 @@ struct MirrorDashboardView: View {
                             Button {
                                 Task { await vm.switchUSBDeviceToWiFi(device) }
                             } label: {
-                                Label("轉 Wi-Fi", systemImage: "wifi")
+                                Label(vm.t("hero.switchWifi"), systemImage: "wifi")
                                     .font(.subheadline.weight(.semibold))
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 8)
@@ -161,7 +161,7 @@ struct MirrorDashboardView: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: vm.isMirroring(device) ? "stop.fill" : "play.fill")
-                                Text(vm.isMirroring(device) ? "停止投屏" : "開始控制手機")
+                                Text(vm.isMirroring(device) ? vm.t("hero.stopMirror") : vm.t("hero.startControl"))
                                     .fontWeight(.bold)
                             }
                             .font(.headline)
@@ -190,10 +190,10 @@ struct MirrorDashboardView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("等待連接 Android 手機")
+                        Text(vm.t("hero.waitingTitle"))
                             .font(.title2.bold())
                             .foregroundColor(.white)
-                        Text("插上 USB 傳輸線（需開啟「USB 偵錯」並切為傳輸檔案），或至左側「無線連線」透過 Wi-Fi 配對。")
+                        Text(vm.t("hero.waitingSub"))
                             .font(.subheadline)
                             .foregroundColor(.white.opacity(0.88))
                     }
@@ -204,7 +204,7 @@ struct MirrorDashboardView: View {
                         Button {
                             Task { await vm.restartADBAndRefresh() }
                         } label: {
-                            Label("重啟 ADB", systemImage: "bolt.horizontal.circle")
+                            Label(vm.t("toolbar.restartADB"), systemImage: "bolt.horizontal.circle")
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 8)
@@ -217,7 +217,7 @@ struct MirrorDashboardView: View {
                         Button {
                             Task { await vm.refreshDevices() }
                         } label: {
-                            Label("掃描裝置", systemImage: "arrow.clockwise")
+                            Label(vm.t("hero.scanDevices"), systemImage: "arrow.clockwise")
                                 .font(.subheadline.weight(.bold))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 8)
@@ -240,9 +240,9 @@ struct MirrorDashboardView: View {
                 HStack(spacing: 8) {
                     iconBadge("hand.tap.fill", color: .blue)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("快捷遙控與擷取面板")
+                        Text(vm.t("remote.title"))
                             .font(.headline)
-                        Text("投屏視窗內可直接滑鼠點擊、滾輪捲動、⌘C / ⌘V 複製貼上")
+                        Text(vm.t("remote.sub"))
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
@@ -252,7 +252,7 @@ struct MirrorDashboardView: View {
                     Button {
                         vm.openFolder("Pictures/AndroidCast")
                     } label: {
-                        Label("截圖資料夾", systemImage: "photo.on.rectangle")
+                        Label(vm.t("remote.shotsFolder"), systemImage: "photo.on.rectangle")
                             .font(.caption)
                     }
                     .buttonStyle(.bordered)
@@ -261,7 +261,7 @@ struct MirrorDashboardView: View {
                     Button {
                         vm.openFolder("Movies/AndroidCast")
                     } label: {
-                        Label("錄影資料夾", systemImage: "film")
+                        Label(vm.t("remote.videosFolder"), systemImage: "film")
                             .font(.caption)
                     }
                     .buttonStyle(.bordered)
@@ -271,34 +271,34 @@ struct MirrorDashboardView: View {
 
             let columns = [GridItem(.adaptive(minimum: 112), spacing: 12)]
             LazyVGrid(columns: columns, spacing: 12) {
-                remoteButton("返回 Back", icon: "chevron.backward", tint: .blue) {
-                    await vm.sendKey(4, label: "返回")
+                remoteButton(vm.t("remote.back"), icon: "chevron.backward", tint: .blue) {
+                    await vm.sendKey(4, label: "Back")
                 }
-                remoteButton("首頁 Home", icon: "house.fill", tint: .indigo) {
-                    await vm.sendKey(3, label: "首頁")
+                remoteButton(vm.t("remote.home"), icon: "house.fill", tint: .indigo) {
+                    await vm.sendKey(3, label: "Home")
                 }
-                remoteButton("多工切換", icon: "square.on.square", tint: .purple) {
-                    await vm.sendKey(187, label: "多工切換")
+                remoteButton(vm.t("remote.recents"), icon: "square.on.square", tint: .purple) {
+                    await vm.sendKey(187, label: "Recents")
                 }
-                remoteButton("音量 +", icon: "speaker.wave.3.fill", tint: .teal) {
-                    await vm.sendKey(24, label: "音量增加")
+                remoteButton(vm.t("remote.volUp"), icon: "speaker.wave.3.fill", tint: .teal) {
+                    await vm.sendKey(24, label: "Vol+")
                 }
-                remoteButton("音量 -", icon: "speaker.wave.1.fill", tint: .teal) {
-                    await vm.sendKey(25, label: "音量減少")
+                remoteButton(vm.t("remote.volDown"), icon: "speaker.wave.1.fill", tint: .teal) {
+                    await vm.sendKey(25, label: "Vol-")
                 }
-                remoteButton("靜音 Mute", icon: "speaker.slash.fill", tint: .orange) {
-                    await vm.sendKey(164, label: "靜音")
+                remoteButton(vm.t("remote.mute"), icon: "speaker.slash.fill", tint: .orange) {
+                    await vm.sendKey(164, label: "Mute")
                 }
-                remoteButton("電源 / 喚醒", icon: "power", tint: .red) {
-                    await vm.sendKey(26, label: "電源鍵")
+                remoteButton(vm.t("remote.power"), icon: "power", tint: .red) {
+                    await vm.sendKey(26, label: "Power")
                 }
-                remoteButton("展開通知欄", icon: "bell.badge.fill", tint: .pink) {
+                remoteButton(vm.t("remote.notify"), icon: "bell.badge.fill", tint: .pink) {
                     await vm.expandNotifications()
                 }
-                remoteButton("螢幕截圖", icon: "camera.fill", tint: .green) {
+                remoteButton(vm.t("remote.screenshot"), icon: "camera.fill", tint: .green) {
                     await vm.takeScreenshot()
                 }
-                remoteButton("貼上剪貼簿", icon: "doc.on.clipboard.fill", tint: .cyan) {
+                remoteButton(vm.t("remote.pasteClip"), icon: "doc.on.clipboard.fill", tint: .cyan) {
                     await vm.sendMacClipboardToPhone()
                 }
             }
@@ -315,9 +315,9 @@ struct MirrorDashboardView: View {
             HStack(spacing: 8) {
                 iconBadge("slider.horizontal.3", color: .teal)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("投屏快捷設定")
+                    Text(vm.t("options.title"))
                         .font(.headline)
-                    Text("調整後將於下次點擊「開始控制手機」生效")
+                    Text(vm.t("options.sub"))
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -326,13 +326,13 @@ struct MirrorDashboardView: View {
             HStack(alignment: .top, spacing: 24) {
                 VStack(alignment: .leading, spacing: 12) {
                     Toggle(isOn: $vm.settings.enableAudio) {
-                        Label("同步手機聲音到 Mac（Android 11+）", systemImage: "waveform")
+                        Label(vm.t("options.audio"), systemImage: "waveform")
                     }
                     Toggle(isOn: $vm.settings.autoSyncClipboard) {
-                        Label("雙向剪貼簿同步（⌘C / ⌘V）", systemImage: "doc.on.doc")
+                        Label(vm.t("options.clipboard"), systemImage: "doc.on.doc")
                     }
                     Toggle(isOn: $vm.settings.recordVideo) {
-                        Label("投屏時同步錄影（存為 MP4）", systemImage: "record.circle")
+                        Label(vm.t("options.record"), systemImage: "record.circle")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -341,13 +341,13 @@ struct MirrorDashboardView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     Toggle(isOn: $vm.settings.stayAwake) {
-                        Label("保持手機螢幕常亮", systemImage: "sun.max")
+                        Label(vm.t("options.stayAwake"), systemImage: "sun.max")
                     }
                     Toggle(isOn: $vm.settings.turnScreenOff) {
-                        Label("投屏時關閉手機螢幕（省電防偷窺）", systemImage: "moon.zzz")
+                        Label(vm.t("options.screenOff"), systemImage: "moon.zzz")
                     }
                     Toggle(isOn: $vm.settings.alwaysOnTop) {
-                        Label("投屏視窗保持最上層", systemImage: "pin")
+                        Label(vm.t("options.alwaysOnTop"), systemImage: "pin")
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)

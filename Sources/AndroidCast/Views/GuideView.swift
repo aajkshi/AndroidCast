@@ -23,9 +23,9 @@ struct GuideView: View {
                             .foregroundColor(.white)
                     }
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("如何開啟 Android「USB 偵錯 (USB Debugging)」")
+                        Text(vm.t("guide.title"))
                             .font(.title2.bold())
-                        Text("第一次使用只需設定一次，約 30 秒就能完成！之後插線或掃 QR Code 就能直接控手機。")
+                        Text(vm.t("guide.sub"))
                             .font(.subheadline)
                             .foregroundColor(.secondary)
                     }

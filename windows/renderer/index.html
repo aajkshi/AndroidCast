@@ -14,18 +14,18 @@
         <div class="brand-icon">📱</div>
         <div class="brand-meta">
           <div class="brand-name">AndroidCast</div>
-          <div class="brand-sub">Windows 控 Android 助手</div>
+          <div class="brand-sub" data-i18n="app.sub">Windows 控 Android 助手</div>
         </div>
-        <span class="badge-ver">v1.3</span>
+        <span class="badge-ver">v1.4</span>
       </div>
 
       <nav class="nav-list">
-        <div class="nav-section">功能選單</div>
-        <button class="nav-item active" data-tab="mirror">🖥️ 投屏控制</button>
-        <button class="nav-item" data-tab="wireless">📶 無線連線</button>
-        <button class="nav-item" data-tab="files">📂 檔案互傳</button>
-        <button class="nav-item" data-tab="guide">📖 USB 偵錯教學</button>
-        <button class="nav-item" data-tab="settings">⚙️ 設定與回報</button>
+        <div class="nav-section" data-i18n="nav.menu">功能選單</div>
+        <button class="nav-item active" data-tab="mirror" data-i18n="nav.mirror">🖥️ 投屏控制</button>
+        <button class="nav-item" data-tab="wireless" data-i18n="nav.wireless">📶 無線連線</button>
+        <button class="nav-item" data-tab="files" data-i18n="nav.files">📂 檔案互傳</button>
+        <button class="nav-item" data-tab="guide" data-i18n="nav.guide">📖 USB 偵錯教學</button>
+        <button class="nav-item" data-tab="settings" data-i18n="nav.settings">⚙️ 設定與回報</button>
       </nav>
 
       <div class="device-sidebar">
@@ -50,9 +50,15 @@
       <header class="topbar">
         <div class="topbar-title" id="topbarTitle">投屏控制</div>
         <div class="topbar-actions">
-          <button class="btn-ghost" id="btnRefresh">🔄 重新掃描</button>
-          <button class="btn-ghost" id="btnRestartADB">⚡ 重啟 ADB</button>
-          <button class="btn-ghost" id="btnTopBugReport">🐞 錯誤回報</button>
+          <select id="langSelect" style="width:auto;padding:5px 10px;">
+            <option value="zh-TW">🌐 繁體中文</option>
+            <option value="en">🌐 English</option>
+            <option value="zh-CN">🌐 简体中文</option>
+            <option value="ja">🌐 日本語</option>
+          </select>
+          <button class="btn-ghost" id="btnRefresh" data-i18n="btn.refresh">🔄 重新掃描</button>
+          <button class="btn-ghost" id="btnRestartADB" data-i18n="btn.restartADB">⚡ 重啟 ADB</button>
+          <button class="btn-ghost" id="btnTopBugReport" data-i18n="btn.bugReport">🐞 錯誤回報</button>
         </div>
       </header>
 
@@ -277,9 +283,9 @@
               <div class="author-title-row">
                 <h3>阿樂</h3>
                 <span class="pill-blue">作者 / 開發者</span>
-                <span class="pill-teal">v1.3.1</span>
+                <span class="pill-teal">v1.4.0</span>
               </div>
-              <p class="muted-small">致力於打造輕量、無廣告、超低延遲的跨平台 Android 控機工具，讓你在 Mac 與 Windows 上都能流暢操作手機。</p>
+              <p class="muted-small" data-i18n="author.bio">致力於打造輕量、無廣告、超低延遲的跨平台 Android 控機工具，讓你在 Mac 與 Windows 上都能流暢操作手機。</p>
             </div>
           </div>
           <div class="author-divider"></div>
@@ -296,8 +302,8 @@
         </div>
 
         <div class="card">
-          <h3>🐞 錯誤回報與診斷日誌 (LOG)</h3>
-          <p class="muted-small">本軟體預設不收集任何日誌。開啟後僅在本機暫存，絕不自動上傳，僅於你主動點選寄信時由你親自寄出。</p>
+          <h3 data-i18n="report.title">🐞 錯誤回報與診斷日誌 (LOG)</h3>
+          <p class="muted-small" data-i18n="report.sub">本軟體預設不收集任何日誌。開啟後僅在本機暫存，絕不自動上傳，僅於你主動點選寄信時由你親自寄出。</p>
           <label class="switch-row" style="margin:12px 0;">
             <input type="checkbox" id="optLogConsent" />
             同意收集本機錯誤診斷日誌 (LOG)（預設關閉，關閉時會立即清空日誌）
@@ -313,6 +319,7 @@
       </section>
     </main>
   </div>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

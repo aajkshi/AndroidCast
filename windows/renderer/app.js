@@ -521,6 +521,31 @@ $('btnCopyBugReport').onclick = async () => {
 $('btnGuideRestartADB').onclick = () => $('btnRestartADB').click();
 
 syncLogConsentUI();
+
+function detectDefaultLang() {
+  const saved = localStorage.getItem('androidcast.lang');
+  if (saved && window.I18N_TABLES?.[saved]) return saved;
+  const nav = (navigator.language || 'en').toLowerCase();
+  if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-hant')) return 'zh-TW';
+  if (nav.startsWith('zh')) return 'zh-CN';
+  if (nav.startsWith('ja')) return 'ja';
+  return 'en';
+}
+
+function applyLanguage(lang) {
+  const table = window.I18N_TABLES?.[lang] || window.I18N_TABLES?.['en'] || {};
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.getAttribute('data-i18n');
+    if (table[key]) el.textContent = table[key];
+  });
+  const sel = $('langSelect');
+  if (sel) sel.value = lang;
+  localStorage.setItem('androidcast.lang', lang);
+}
+
+$('langSelect').onchange = (e) => applyLanguage(e.target.value);
+applyLanguage(detectDefaultLang());
+
 renderSavedDevices();
 refreshAll(true);
 setInterval(() => refreshAll(true), 3500);
