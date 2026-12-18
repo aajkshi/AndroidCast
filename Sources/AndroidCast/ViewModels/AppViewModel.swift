@@ -41,6 +41,9 @@ final class AppViewModel: ObservableObject {
     @Published var statusIsError: Bool = false
     @Published var logs: [AppLogEntry] = []
     @Published var bugReportNote: String = ""
+    @Published var allowLogCollection: Bool = false
+
+    private let logConsentKey = "AndroidCast.allowLogCollection"
 
     // Custom paths
     @Published var customADBPath: String = UserDefaults.standard.string(forKey: ToolLocator.customADBKey) ?? ""
@@ -108,6 +111,20 @@ final class AppViewModel: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: settingsKey),
            let decoded = try? JSONDecoder().decode(MirrorSettings.self, from: data) {
             settings = decoded
+        }
+        // Default OFF unless user explicitly opts in
+        allowLogCollection = UserDefaults.standard.bool(forKey: logConsentKey)
+    }
+
+    func setLogCollectionConsent(_ allowed: Bool) {
+        allowLogCollection = allowed
+        UserDefaults.standard.set(allowed, forKey: logConsentKey)
+        if !allowed {
+            logs.removeAll()
+            showBanner("已關閉日誌收集並清空本機暫存日誌")
+        } else {
+            appendLog("使用者已同意開啟本機錯誤診斷日誌收集", level: .info)
+            showBanner("已開啟本機錯誤診斷日誌收集（僅本機暫存，不會自動上傳）")
         }
     }
 
@@ -570,6 +587,7 @@ final class AppViewModel: ObservableObject {
     }
 
     func appendLog(_ message: String, level: LogLevel) {
+        guard allowLogCollection else { return }
         logs.insert(AppLogEntry(message: message, level: level), at: 0)
         if logs.count > 100 {
             logs.removeLast(logs.count - 100)
@@ -634,6 +652,11 @@ final class AppViewModel: ObservableObject {
     }
 
     func copyDiagnosticReport() {
+        guard allowLogCollection else {
+            selectedTab = .settings
+            showBanner("目前未同意收集診斷日誌（預設關閉），請先開啟同意開關後再複製回報", isError: true)
+            return
+        }
         let report = buildDiagnosticReport()
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
@@ -641,11 +664,16 @@ final class AppViewModel: ObservableObject {
     }
 
     func sendDiagnosticReportEmail() {
+        guard allowLogCollection else {
+            selectedTab = .settings
+            showBanner("目前未同意收集診斷日誌（預設關閉），請先至「設定與回報」開啟同意開關", isError: true)
+            return
+        }
         let report = buildDiagnosticReport()
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
 
-        let subject = "[AndroidCast v1.3.0 macOS] 錯誤回報 LOG"
+        let subject = "[AndroidCast v1.3.1 macOS] 錯誤回報 LOG"
         // Keep mailto body within safe URL length; full version is already copied to clipboard
         let truncatedBody = report.count > 1600
             ? String(report.prefix(1600)) + "\n\n...(完整日誌已自動複製到剪貼簿，直接按 ⌘V 即可貼上全部內容)"

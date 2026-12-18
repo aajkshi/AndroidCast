@@ -372,7 +372,7 @@ ipcMain.handle('system:info', () => ({
 
 ipcMain.handle('report:sendEmail', async (_evt, { report }) => {
   clipboard.writeText(report);
-  const subject = encodeURIComponent('[AndroidCast v1.3.0 Windows] 錯誤回報 LOG');
+  const subject = encodeURIComponent('[AndroidCast v1.3.1 Windows] 錯誤回報 LOG');
   const truncated = report.length > 1600
     ? report.slice(0, 1600) + '\n\n...(完整日誌已自動複製到剪貼簿，直接按 Ctrl+V 即可貼上全部內容)'
     : report;

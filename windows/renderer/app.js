@@ -3,11 +3,13 @@ let selectedDeviceId = null;
 let toolsReady = false;
 let lastToolsInfo = { adbPath: null, scrcpyPath: null };
 let appLogs = [];
+let allowLogCollection = localStorage.getItem('androidcast.allowLogCollection') === 'true';
 let savedDevices = JSON.parse(localStorage.getItem('androidcast.saved') || '[]');
 
 const $ = (id) => document.getElementById(id);
 
 function appendLog(msg, level = 'INFO') {
+  if (!allowLogCollection) return;
   const ts = new Date().toTimeString().slice(0, 8);
   appLogs.unshift(`[${ts}] [${level}] ${msg}`);
   if (appLogs.length > 100) appLogs.length = 100;
@@ -473,7 +475,33 @@ ${logText}
 `;
 }
 
+function syncLogConsentUI() {
+  const box = $('optLogConsent');
+  if (box) box.checked = allowLogCollection;
+  $('inputBugNote').disabled = !allowLogCollection;
+  $('btnSendBugEmail').disabled = !allowLogCollection;
+  $('btnCopyBugReport').disabled = !allowLogCollection;
+}
+
+$('optLogConsent').onchange = (e) => {
+  allowLogCollection = Boolean(e.target.checked);
+  localStorage.setItem('androidcast.allowLogCollection', String(allowLogCollection));
+  if (!allowLogCollection) {
+    appLogs = [];
+    showToast('已關閉日誌收集並清空本機暫存日誌');
+  } else {
+    appendLog('使用者已同意開啟本機錯誤診斷日誌收集', 'INFO');
+    showToast('已開啟本機錯誤診斷日誌收集（僅本機暫存，不會自動上傳）');
+  }
+  syncLogConsentUI();
+};
+
 async function triggerBugReportEmail() {
+  if (!allowLogCollection) {
+    document.querySelector('.nav-item[data-tab="settings"]')?.click();
+    showToast('目前未同意收集診斷日誌（預設關閉），請先開啟同意開關', true);
+    return;
+  }
   const report = await buildDiagnosticReport();
   await window.androidCast.sendBugReportEmail(report);
   showToast('已開啟寄信視窗並將完整診斷日誌複製到剪貼簿！');
@@ -482,12 +510,17 @@ async function triggerBugReportEmail() {
 $('btnTopBugReport').onclick = triggerBugReportEmail;
 $('btnSendBugEmail').onclick = triggerBugReportEmail;
 $('btnCopyBugReport').onclick = async () => {
+  if (!allowLogCollection) {
+    showToast('目前未同意收集診斷日誌（預設關閉），請先開啟同意開關', true);
+    return;
+  }
   const report = await buildDiagnosticReport();
   await navigator.clipboard.writeText(report);
   showToast('已複製完整錯誤診斷日誌到剪貼簿！');
 };
 $('btnGuideRestartADB').onclick = () => $('btnRestartADB').click();
 
+syncLogConsentUI();
 renderSavedDevices();
 refreshAll(true);
 setInterval(() => refreshAll(true), 3500);

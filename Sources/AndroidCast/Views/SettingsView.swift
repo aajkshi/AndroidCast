@@ -175,7 +175,7 @@ struct SettingsView: View {
                             .background(Color.accentColor.opacity(0.15))
                             .foregroundColor(.accentColor)
                             .clipShape(Capsule())
-                        Text("v1.3.0")
+                        Text("v1.3.1")
                             .font(.caption2.bold())
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
@@ -265,14 +265,24 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("錯誤回報與診斷日誌 (LOG)")
                             .font(.headline)
-                        Text("會自動收集系統版本、裝置狀態、投屏設定與錯誤日誌，一鍵寄到 aajkshi@gmail.com 回報問題。")
+                        Text("本軟體預設不收集任何日誌。開啟後僅在本機暫存，絕不自動上傳，僅於你主動點選寄信時由你親自寄出。")
                             .font(.caption)
                             .foregroundColor(.secondary)
                     }
                 }
 
+                Toggle(
+                    "同意收集本機錯誤診斷日誌 (LOG)（預設關閉，關閉時會立即清空日誌）",
+                    isOn: Binding(
+                        get: { vm.allowLogCollection },
+                        set: { vm.setLogCollectionConsent($0) }
+                    )
+                )
+                .toggleStyle(.switch)
+
                 TextField("選填：簡單描述遇到的問題（例如：投屏黑畫面、無法點擊、Wi-Fi 配對失敗）", text: $vm.bugReportNote)
                     .textFieldStyle(.roundedBorder)
+                    .disabled(!vm.allowLogCollection)
 
                 HStack(spacing: 10) {
                     Button {
@@ -282,6 +292,7 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.orange)
+                    .disabled(!vm.allowLogCollection)
 
                     Button {
                         vm.copyDiagnosticReport()
@@ -289,9 +300,10 @@ struct SettingsView: View {
                         Label("複製診斷日誌", systemImage: "doc.on.doc")
                     }
                     .buttonStyle(.bordered)
+                    .disabled(!vm.allowLogCollection)
 
                     Spacer()
-                    Text("已記錄 \(vm.logs.count) 筆日誌")
+                    Text(vm.allowLogCollection ? "已記錄 \(vm.logs.count) 筆日誌" : "目前未收集日誌")
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }

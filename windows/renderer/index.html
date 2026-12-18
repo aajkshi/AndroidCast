@@ -277,7 +277,7 @@
               <div class="author-title-row">
                 <h3>阿樂</h3>
                 <span class="pill-blue">作者 / 開發者</span>
-                <span class="pill-teal">v1.3.0</span>
+                <span class="pill-teal">v1.3.1</span>
               </div>
               <p class="muted-small">致力於打造輕量、無廣告、超低延遲的跨平台 Android 控機工具，讓你在 Mac 與 Windows 上都能流暢操作手機。</p>
             </div>
@@ -297,13 +297,17 @@
 
         <div class="card">
           <h3>🐞 錯誤回報與診斷日誌 (LOG)</h3>
-          <p class="muted-small">自動收集系統環境、裝置狀態、投屏設定與錯誤日誌，一鍵寄到 aajkshi@gmail.com 回報問題。</p>
+          <p class="muted-small">本軟體預設不收集任何日誌。開啟後僅在本機暫存，絕不自動上傳，僅於你主動點選寄信時由你親自寄出。</p>
+          <label class="switch-row" style="margin:12px 0;">
+            <input type="checkbox" id="optLogConsent" />
+            同意收集本機錯誤診斷日誌 (LOG)（預設關閉，關閉時會立即清空日誌）
+          </label>
           <div class="input-row">
-            <input type="text" id="inputBugNote" placeholder="選填：簡述遇到的問題（例如：投屏黑畫面、無法點擊、Wi-Fi 配對失敗）" />
+            <input type="text" id="inputBugNote" placeholder="選填：簡述遇到的問題（例如：投屏黑畫面、無法點擊、Wi-Fi 配對失敗）" disabled />
           </div>
           <div class="btn-row" style="margin-top:12px;">
-            <button class="btn-primary" id="btnSendBugEmail">✉️ 一鍵寄信回報給阿樂</button>
-            <button class="btn-ghost" id="btnCopyBugReport">📋 複製診斷日誌</button>
+            <button class="btn-primary" id="btnSendBugEmail" disabled>✉️ 一鍵寄信回報給阿樂</button>
+            <button class="btn-ghost" id="btnCopyBugReport" disabled>📋 複製診斷日誌</button>
           </div>
         </div>
       </section>
