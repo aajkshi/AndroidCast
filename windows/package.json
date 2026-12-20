@@ -1,6 +1,6 @@
 {
   "name": "androidcast-windows",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "AndroidCast for Windows - 用電腦控制 Android 手機（投屏、鍵鼠控制、音訊同步、無線連線、檔案互傳）",
   "author": "阿樂 <aajkshi@gmail.com>",
   "main": "main.js",

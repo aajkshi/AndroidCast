@@ -48,7 +48,7 @@ final class AppViewModel: ObservableObject {
     private let languageKey = "AndroidCast.language"
 
     var version: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4.0"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.4.1"
     }
 
     func t(_ key: String, _ values: [String:String] = [:]) -> String {

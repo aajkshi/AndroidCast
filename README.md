@@ -1,4 +1,4 @@
-# AndroidCast v1.4.0
+# AndroidCast v1.4.1
 
 > Lightweight, free, ad-free, ultra-low-latency desktop app to **mirror and control your Android phone from macOS & Windows**.  
 > 輕量、免費、無廣告、超低延遲的跨平台 **電腦控制 Android 手機** 桌面工具（支援 **macOS 原生 SwiftUI** 與 **Windows Electron**）。
@@ -11,8 +11,8 @@
 ## Download / 立即下載
 
 Go to **[Releases](https://github.com/aajkshi/AndroidCast/releases)** to download the latest standalone builds (no extra dependencies required — `adb` and `scrcpy` are bundled):
-- **macOS (Apple Silicon)**: `AndroidCast-1.4.0-macOS-arm64.zip` → Unzip and drag `AndroidCast.app` into `/Applications`
-- **Windows (x64 Portable)**: `AndroidCast-1.4.0-win.zip` → Unzip and double-click `AndroidCast.exe`
+- **macOS (Apple Silicon)**: `AndroidCast-1.4.1-macOS-arm64.zip` → Unzip and drag `AndroidCast.app` into `/Applications`
+- **Windows (x64 Portable)**: `AndroidCast-1.4.1-win.zip` → Unzip and double-click `AndroidCast.exe`
 
 ---
 

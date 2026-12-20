@@ -20,7 +20,7 @@ const path = require('node:path');
      takeScreenshot:async()=>({fileName:'demo.png',copied:true}),pasteClipboard:async()=>events.push('paste'),
      pushFiles:async()=>[{ok:true,name:'<b>test</b>.apk',key:'files.apk'}],
      toggleMirror:async(d,s)=>{events.push(s);d.isMirroring=!d.isMirroring;return {running:d.isMirroring,recordPath:s.recordVideo?'demo.mp4':null}},
-     getSystemInfo:async()=>({appVersion:'1.4.0',platform:'win32',arch:'x64',osRelease:'demo'}),
+     getSystemInfo:async()=>({appVersion:'1.4.1',platform:'win32',arch:'x64',osRelease:'demo'}),
      sendBugReportEmail:async(report,lang)=>events.push({report,lang})
    };
  });
@@ -85,7 +85,7 @@ const path = require('node:path');
  await set('en');
  assert.equal(await page.evaluate(()=>appLogs.length),100);
  const report=await page.evaluate(()=>buildDiagnosticReport());
- assert.ok(report.includes('A+B & # 測試')&&report.includes('1.4.0')&&!report.includes('undefined'));
+ assert.ok(report.includes('A+B & # 測試')&&report.includes('1.4.1')&&!report.includes('undefined'));
  assert.equal((report.match(/Battery /g)||[]).length,40);
  await page.click('#btnSendBugEmail');
  assert.equal(await page.evaluate(()=>events.at(-1).lang),'en');
@@ -93,7 +93,7 @@ const path = require('node:path');
    window.androidCast.getSystemInfo=()=>new Promise(r=>window.resume=r);
    const p=triggerBugReportEmail();
    $('optLogConsent').click();
-   resume({appVersion:'1.4.0'});
+   resume({appVersion:'1.4.1'});
    await p;
  });
  assert.equal(await page.evaluate(()=>events.filter(e=>e.report).length),1);
