@@ -57,16 +57,16 @@ struct FileTransferView: View {
                 GroupBox {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
-                            Label("瀏覽手機檔案（點一下即可下載到 Mac）", systemImage: "iphone")
+                            Label(vm.t("files.browserTitle"), systemImage: "iphone")
                                 .font(.headline)
                             Spacer()
-                            Button("Download") {
+                            Button(vm.t("files.downloads")) {
                                 Task { await vm.loadRemoteFiles(path: "/sdcard/Download") }
                             }
                             .buttonStyle(.bordered)
                             .controlSize(.small)
 
-                            Button("相簿 Camera") {
+                            Button(vm.t("files.camera")) {
                                 Task { await vm.loadRemoteFiles(path: "/sdcard/DCIM/Camera") }
                             }
                             .buttonStyle(.bordered)
@@ -81,15 +81,15 @@ struct FileTransferView: View {
                             .controlSize(.small)
                         }
 
-                        Text("目前路徑：\(vm.remotePath)")
+                        Text(vm.t("files.path", ["path":vm.remotePath]))
                             .font(.caption.monospaced())
                             .foregroundColor(.secondary)
 
                         if vm.isLoadingFiles {
-                            ProgressView("讀取手機檔案中...")
+                            ProgressView(vm.t("files.loading"))
                                 .padding(.vertical, 12)
                         } else if vm.remoteFiles.isEmpty {
-                            Text("點選上方資料夾按鈕或重新整理以載入手機檔案。")
+                            Text(vm.t("files.hint"))
                                 .font(.subheadline)
                                 .foregroundColor(.secondary)
                                 .padding(.vertical, 10)
@@ -101,10 +101,10 @@ struct FileTransferView: View {
                                     Text(file.name)
                                         .lineLimit(1)
                                     Spacer()
-                                    Text(file.sizeText)
+                                    Text(file.isDirectory ? vm.t("files.folder") : file.sizeText)
                                         .font(.caption)
                                         .foregroundColor(.secondary)
-                                    Button(file.isDirectory ? "開啟" : "下載") {
+                                    Button(file.isDirectory ? vm.t("files.open") : vm.t("files.download")) {
                                         Task { await vm.pullRemoteFile(file) }
                                     }
                                     .buttonStyle(.bordered)
@@ -120,11 +120,11 @@ struct FileTransferView: View {
 
                 // Transfer History
                 if !vm.transfers.isEmpty {
-                    GroupBox("最近傳輸記錄") {
+                    GroupBox(vm.t("files.recent")) {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(vm.transfers.prefix(15)) { item in
                                 HStack {
-                                    Text(item.direction.rawValue)
+                                    Text(vm.t(item.direction == .toPhone ? "files.toPhone" : "files.toMac"))
                                         .font(.caption2.bold())
                                         .padding(.horizontal, 6)
                                         .padding(.vertical, 2)
@@ -137,9 +137,9 @@ struct FileTransferView: View {
                                     case .inProgress:
                                         ProgressView().controlSize(.small)
                                     case .success(let msg):
-                                        Text(msg).font(.caption).foregroundColor(.green)
+                                        Text(msg.text(vm.language)).font(.caption).foregroundColor(.green)
                                     case .failed(let err):
-                                        Text(err).font(.caption).foregroundColor(.red).lineLimit(1)
+                                        Text(err.text(vm.language)).font(.caption).foregroundColor(.red).lineLimit(1)
                                     }
                                 }
                             }

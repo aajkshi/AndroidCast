@@ -67,8 +67,8 @@ function createWindow() {
     height: 700,
     minWidth: 880,
     minHeight: 580,
-    title: 'AndroidCast - 電腦控制 Android 手機（作者：阿樂）',
-    icon: path.join(__dirname, 'build', 'icon.png'),
+    title: 'AndroidCast',
+    icon: path.join(__dirname, 'renderer', 'AndroidCast.png'),
     backgroundColor: '#0f172a',
     autoHideMenuBar: true,
     webPreferences: {
@@ -223,7 +223,7 @@ ipcMain.handle('adb:notifications', async (_evt, { serial }) => {
 
 ipcMain.handle('adb:pasteClipboard', async (_evt, { serial }) => {
   const text = clipboard.readText();
-  if (!text) throw new Error('電腦剪貼簿目前沒有文字');
+  if (!text) throw new Error('EMPTY_CLIPBOARD');
   const escaped = text
     .replace(/\\/g, '\\\\')
     .replace(/ /g, '%s')
@@ -242,11 +242,12 @@ ipcMain.handle('adb:screenshot', async (_evt, { serial }) => {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const filePath = path.join(dir, `Screenshot_${stamp}.png`);
   fs.writeFileSync(filePath, buf);
+  let copied = false;
   try {
     const img = nativeImage.createFromBuffer(buf);
-    if (!img.isEmpty()) clipboard.writeImage(img);
+    if (!img.isEmpty()) { clipboard.writeImage(img); copied = true; }
   } catch (_) {}
-  return { filePath, fileName: path.basename(filePath) };
+  return { copied, filePath, fileName: path.basename(filePath) };
 });
 
 ipcMain.handle('adb:tcpip', async (_evt, { serial, ipAddress }) => {
@@ -258,7 +259,7 @@ ipcMain.handle('adb:tcpip', async (_evt, { serial, ipAddress }) => {
     const m = route.stdout.match(/wlan0[^\n]*src\s+(\d+\.\d+\.\d+\.\d+)/);
     if (m) ip = m[1];
   }
-  if (!ip) throw new Error('已啟用 TCP/IP 5555，但無法偵測手機 Wi-Fi IP');
+  if (!ip) throw new Error('NO_WIFI_IP');
   await new Promise((r) => setTimeout(r, 1200));
   const addr = `${ip}:5555`;
   const res = await runCommand(adb, ['connect', addr]);
@@ -332,10 +333,10 @@ ipcMain.handle('adb:pushFiles', async (_evt, { serial, filePaths }) => {
     try {
       if (fp.toLowerCase().endsWith('.apk')) {
         await runCommand(adb, ['-s', serial, 'install', '-r', fp]);
-        results.push({ name, ok: true, msg: '已安裝 APK' });
+        results.push({ name, ok: true, key: 'files.apk' });
       } else {
         await runCommand(adb, ['-s', serial, 'push', fp, '/sdcard/Download/']);
-        results.push({ name, ok: true, msg: '已傳至 /sdcard/Download' });
+        results.push({ name, ok: true, key: 'files.sent' });
       }
     } catch (e) {
       results.push({ name, ok: false, msg: e.message });
@@ -370,11 +371,14 @@ ipcMain.handle('system:info', () => ({
   appVersion: app.getVersion()
 }));
 
-ipcMain.handle('report:sendEmail', async (_evt, { report }) => {
+ipcMain.handle('report:sendEmail', async (_evt, { report, language }) => {
   clipboard.writeText(report);
-  const subject = encodeURIComponent('[AndroidCast v1.3.1 Windows] 錯誤回報 LOG');
+  const labels = {"zh-TW": ["[AndroidCast v{version} {platform}] 問題回報", "完整報告已複製到剪貼簿，請按 {paste} 貼上。"], "en": ["[AndroidCast v{version} {platform}] Bug report", "Full report copied to clipboard. Press {paste} to paste it."], "zh-CN": ["[AndroidCast v{version} {platform}] 问题反馈", "完整报告已复制到剪贴板，请按 {paste} 粘贴。"], "ja": ["[AndroidCast v{version} {platform}] 不具合報告", "完全なレポートをコピーしました。{paste} で貼り付けてください。"]};
+  const [title, footer] = Object.hasOwn(labels, language) ? labels[language] : labels.en;
+  const subject = encodeURIComponent(title.replace('{version}',app.getVersion()).replace('{platform}','Windows'));
   const truncated = report.length > 1600
-    ? report.slice(0, 1600) + '\n\n...(完整日誌已自動複製到剪貼簿，直接按 Ctrl+V 即可貼上全部內容)'
+    ? report.slice(0,1600).replace(/[\uD800-\uDBFF]$/,'') + '\n\n' + footer.replace('{paste}','Ctrl+V')
+
     : report;
   const body = encodeURIComponent(truncated);
   await shell.openExternal(`mailto:aajkshi@gmail.com?subject=${subject}&body=${body}`);

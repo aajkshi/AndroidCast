@@ -19,6 +19,6 @@ contextBridge.exposeInMainWorld('androidCast', {
   pickFiles: () => ipcRenderer.invoke('dialog:pickFiles'),
   openFolder: (folderType) => ipcRenderer.invoke('shell:openFolder', folderType),
   getSystemInfo: () => ipcRenderer.invoke('system:info'),
-  sendBugReportEmail: (report) => ipcRenderer.invoke('report:sendEmail', { report }),
+  sendBugReportEmail: (report, language) => ipcRenderer.invoke('report:sendEmail', { report, language }),
   onMirrorEnded: (cb) => ipcRenderer.on('scrcpy:ended', (_e, serial) => cb(serial))
 });

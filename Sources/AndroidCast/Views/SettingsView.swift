@@ -32,20 +32,20 @@ struct SettingsView: View {
                 GroupBox(vm.t("settings.engine")) {
                     VStack(alignment: .leading, spacing: 12) {
                         statusRow(name: "ADB (Android Debug Bridge)", path: vm.toolPaths.adbPath)
-                        statusRow(name: "scrcpy (投屏與鍵鼠控制引擎)", path: vm.toolPaths.scrcpyPath)
+                        statusRow(name: vm.t("tools.engine"), path: vm.toolPaths.scrcpyPath)
 
                         Divider()
 
-                        Text("自訂路徑（選填，留空將自動偵測 ~/.android-cast/bin 與 Homebrew）")
+                        Text(vm.t("tools.custom"))
                             .font(.caption)
                             .foregroundColor(.secondary)
 
                         HStack {
-                            TextField("自訂 adb 路徑", text: $vm.customADBPath)
+                            TextField(vm.t("tools.path", ["tool":"adb"]), text: $vm.customADBPath)
                                 .textFieldStyle(.roundedBorder)
-                            TextField("自訂 scrcpy 路徑", text: $vm.customScrcpyPath)
+                            TextField(vm.t("tools.path", ["tool":"scrcpy"]), text: $vm.customScrcpyPath)
                                 .textFieldStyle(.roundedBorder)
-                            Button("套用並重新偵測") {
+                            Button(vm.t("tools.apply")) {
                                 vm.saveCustomToolPaths()
                             }
                             .buttonStyle(.borderedProminent)
@@ -53,7 +53,7 @@ struct SettingsView: View {
 
                         if !vm.toolPaths.isReady {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("快速安裝指令（在終端機 Terminal 執行即可自動安裝）：")
+                                Text(vm.t("tools.install"))
                                     .font(.caption.bold())
                                 Text("bash ~/.../android-cast-mac/scripts/setup-deps.sh")
                                     .font(.caption.monospaced())
@@ -69,14 +69,14 @@ struct SettingsView: View {
                 }
 
                 // Video & Audio Settings
-                GroupBox("畫面與音訊設定") {
+                GroupBox(vm.t("settings.video")) {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text("最高解析度")
+                            Text(vm.t("video.res"))
                                 .frame(width: 110, alignment: .leading)
                             Picker("", selection: $vm.settings.maxResolution) {
                                 ForEach(VideoResolution.allCases) { res in
-                                    Text(res.label).tag(res)
+                                    Text(res.label(vm.language)).tag(res)
                                 }
                             }
                             .labelsHidden()
@@ -84,11 +84,11 @@ struct SettingsView: View {
                         }
 
                         HStack {
-                            Text("視訊編碼")
+                            Text(vm.t("video.codec"))
                                 .frame(width: 110, alignment: .leading)
                             Picker("", selection: $vm.settings.videoCodec) {
                                 ForEach(VideoCodec.allCases) { codec in
-                                    Text(codec.label).tag(codec)
+                                    Text(codec.label(vm.language)).tag(codec)
                                 }
                             }
                             .labelsHidden()
@@ -96,11 +96,11 @@ struct SettingsView: View {
                         }
 
                         HStack {
-                            Text("畫面幀率 FPS")
+                            Text(vm.t("video.fps"))
                                 .frame(width: 110, alignment: .leading)
                             Picker("", selection: $vm.settings.maxFPS) {
                                 Text("30 FPS").tag(30)
-                                Text("60 FPS（推薦）").tag(60)
+                                Text(vm.t("video.rec", ["value":"60 FPS"])).tag(60)
                                 Text("120 FPS").tag(120)
                             }
                             .labelsHidden()
@@ -109,7 +109,7 @@ struct SettingsView: View {
                         }
 
                         HStack {
-                            Text("位元率 \(vm.settings.bitRateMbps) Mbps")
+                            Text(vm.t("video.rate") + " " + String(vm.settings.bitRateMbps))
                                 .frame(width: 110, alignment: .leading)
                             Slider(
                                 value: Binding(
@@ -122,7 +122,7 @@ struct SettingsView: View {
                             .frame(width: 260)
                         }
 
-                        Toggle("顯示手機觸控點 (Show Touches)", isOn: $vm.settings.showTouches)
+                        Toggle(vm.t("video.touches"), isOn: $vm.settings.showTouches)
                     }
                     .padding(6)
                     .onChange(of: vm.settings) { _ in
@@ -137,16 +137,16 @@ struct SettingsView: View {
                 diagnosticReportCard
 
                 // Logs
-                GroupBox("系統記錄 (Logs)") {
+                GroupBox(vm.t("logs.title")) {
                     if vm.logs.isEmpty {
-                        Text("尚無記錄")
+                        Text(vm.t("logs.empty"))
                             .font(.caption)
                             .foregroundColor(.secondary)
                             .padding(6)
                     } else {
                         VStack(alignment: .leading, spacing: 4) {
                             ForEach(vm.logs.prefix(20)) { entry in
-                                Text("[\(formattedTime(entry.timestamp))] \(entry.message)")
+                                Text("[\(formattedTime(entry.timestamp))] \(entry.message.text(vm.language))")
                                     .font(.caption.monospaced())
                                     .foregroundColor(colorForLevel(entry.level))
                                     .textSelection(.enabled)
@@ -194,7 +194,7 @@ struct SettingsView: View {
                             .background(Color.accentColor.opacity(0.15))
                             .foregroundColor(.accentColor)
                             .clipShape(Capsule())
-                        Text("v1.4.0")
+                        Text("v" + vm.version)
                             .font(.caption2.bold())
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
@@ -229,15 +229,15 @@ struct SettingsView: View {
 
                 Button {
                     NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString("aajkshi@gmail.com", forType: .string)
-                    vm.showBanner("已複製作者信箱：aajkshi@gmail.com")
+                    guard NSPasteboard.general.setString("aajkshi@gmail.com", forType: .string) else { vm.showBanner(UIMessage("clip.failed"), isError: true); return }
+                    vm.showBanner(UIMessage("author.copied", ["email":"aajkshi@gmail.com"]))
                 } label: {
                     Label(vm.t("settings.copyEmail"), systemImage: "doc.on.doc")
                 }
                 .buttonStyle(.bordered)
 
                 Button {
-                    if let url = URL(string: "mailto:aajkshi@gmail.com?subject=AndroidCast%20Feedback") {
+                    if let url = URL(string: "mailto:aajkshi@gmail.com?subject=AndroidCast") {
                         NSWorkspace.shared.open(url)
                     }
                 } label: {
@@ -249,8 +249,8 @@ struct SettingsView: View {
             }
 
             HStack(spacing: 14) {
-                Label("macOS & Windows 雙平台", systemImage: "laptopcomputer")
-                Label("核心引擎：ADB + scrcpy 3.1", systemImage: "cpu")
+                Label(vm.t("about.platform"), systemImage: "laptopcomputer")
+                Label(vm.t("about.engine", ["tools":"ADB + scrcpy 3.1"]), systemImage: "cpu")
                 Spacer()
                 Text("© 2026 阿樂")
             }
@@ -299,7 +299,7 @@ struct SettingsView: View {
                 )
                 .toggleStyle(.switch)
 
-                TextField("...", text: $vm.bugReportNote)
+                TextField(vm.t("report.note"), text: $vm.bugReportNote)
                     .textFieldStyle(.roundedBorder)
                     .disabled(!vm.allowLogCollection)
 
@@ -322,7 +322,7 @@ struct SettingsView: View {
                     .disabled(!vm.allowLogCollection)
 
                     Spacer()
-                    Text(vm.allowLogCollection ? "已記錄 \(vm.logs.count) 筆日誌" : "目前未收集日誌")
+                    Text(vm.allowLogCollection ? vm.t("logs.count", ["count":String(vm.logs.count)]) : vm.t("logs.off"))
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
@@ -338,7 +338,7 @@ struct SettingsView: View {
             Text(name)
                 .fontWeight(.medium)
             Spacer()
-            Text(path ?? "未安裝")
+            Text(path ?? vm.t("tools.absent"))
                 .font(.caption.monospaced())
                 .foregroundColor(.secondary)
                 .lineLimit(1)

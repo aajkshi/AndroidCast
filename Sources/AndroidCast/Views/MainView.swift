@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct MainView: View {
@@ -12,7 +13,7 @@ struct MainView: View {
                 if let banner = vm.statusBanner {
                     HStack(spacing: 10) {
                         Image(systemName: vm.statusIsError ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                        Text(banner)
+                        Text(banner.text(vm.language))
                             .font(.subheadline.weight(.medium))
                             .lineLimit(2)
                         Spacer()
@@ -45,6 +46,7 @@ struct MainView: View {
             }
             .frame(minWidth: 680, minHeight: 560)
         }
+        .navigationTitle(vm.t("window.title"))
         .toolbar {
             ToolbarItemGroup(placement: .automatic) {
                 Menu {
@@ -101,20 +103,10 @@ struct MainView: View {
         VStack(spacing: 0) {
             // Brand Header
             HStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color(red: 0.08, green: 0.42, blue: 0.96), Color(red: 0.04, green: 0.76, blue: 0.68)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 36, height: 36)
-                    Image(systemName: "iphone.and.arrow.forward")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(.white)
-                }
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable().interpolation(.high)
+                    .frame(width: 42, height: 42)
+
                 VStack(alignment: .leading, spacing: 1) {
                     Text("AndroidCast")
                         .font(.headline.bold())
@@ -123,7 +115,7 @@ struct MainView: View {
                         .foregroundColor(.secondary)
                 }
                 Spacer()
-                Text("v1.4")
+                Text("v" + vm.version)
                     .font(.caption2.bold())
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
@@ -202,7 +194,7 @@ struct MainView: View {
                                         Text(device.displayName)
                                             .font(.subheadline.weight(.medium))
                                             .lineLimit(1)
-                                        Text(vm.isMirroring(device) ? "● 投屏控制中" : device.state.displayText)
+                                        Text(vm.isMirroring(device) ? vm.t("hero.mirroring") : vm.t(device.state.displayKey))
                                             .font(.caption2)
                                             .foregroundColor(vm.isMirroring(device) ? .green : .secondary)
                                     }
@@ -215,7 +207,7 @@ struct MainView: View {
                                                 .foregroundColor(.secondary)
                                         }
                                         .buttonStyle(.plain)
-                                        .help("中斷無線連線")
+                                        .help(vm.t("state.disconnect"))
                                     }
                                 }
                                 .padding(.vertical, 5)
@@ -273,7 +265,7 @@ struct MainView: View {
                 .background(Color(nsColor: .controlBackgroundColor).opacity(0.7))
             }
             .buttonStyle(.plain)
-            .help("查看關於作者與聯絡方式")
+            .help(vm.t("author.help"))
         }
     }
 

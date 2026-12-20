@@ -5,8 +5,8 @@ struct MirrorDashboardView: View {
 
     private let brandGradient = LinearGradient(
         colors: [
-            Color(red: 0.08, green: 0.36, blue: 0.92),
-            Color(red: 0.04, green: 0.68, blue: 0.66)
+            Color(red: 0.13, green: 0.22, blue: 0.63),
+            Color(red: 0.27, green: 0.18, blue: 0.73)
         ],
         startPoint: .topLeading,
         endPoint: .bottomTrailing
@@ -44,14 +44,14 @@ struct MirrorDashboardView: View {
                     .foregroundColor(.orange)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text("尚未偵測到 ADB / scrcpy 核心元件")
+                Text(vm.t("tools.missing", ["tools":"ADB / scrcpy"]))
                     .font(.headline)
-                Text("首次使用需安裝免費開源的 scrcpy（內含 adb），安裝後即可開始用 Mac 控制 Android 手機。")
+                Text(vm.t("tools.mac"))
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
             Spacer()
-            Button("前往設定檢查") {
+            Button(vm.t("tools.check")) {
                 vm.selectedTab = .settings
             }
             .buttonStyle(.borderedProminent)
@@ -118,7 +118,7 @@ struct MirrorDashboardView: View {
                                     .fill(device.state.isReady ? Color(red: 0.35, green: 1.0, blue: 0.65) : Color.yellow)
                                     .frame(width: 9, height: 9)
                                     .shadow(color: device.state.isReady ? Color.green.opacity(0.8) : .clear, radius: 4)
-                                Text(vm.isMirroring(device) ? vm.t("hero.mirroring") : device.state.displayText)
+                                Text(vm.isMirroring(device) ? vm.t("hero.mirroring") : vm.t(device.state.displayKey))
                                     .font(.subheadline.weight(.medium))
                                     .foregroundColor(.white.opacity(0.95))
                             }
@@ -153,7 +153,7 @@ struct MirrorDashboardView: View {
                                     .cornerRadius(10)
                             }
                             .buttonStyle(.plain)
-                            .help("啟用無線模式，完成後可拔除 USB 線")
+                            .help(vm.t("state.wifiTip"))
                         }
 
                         Button {
@@ -272,25 +272,25 @@ struct MirrorDashboardView: View {
             let columns = [GridItem(.adaptive(minimum: 112), spacing: 12)]
             LazyVGrid(columns: columns, spacing: 12) {
                 remoteButton(vm.t("remote.back"), icon: "chevron.backward", tint: .blue) {
-                    await vm.sendKey(4, label: "Back")
+                    await vm.sendKey(4, label: "remote.back")
                 }
                 remoteButton(vm.t("remote.home"), icon: "house.fill", tint: .indigo) {
-                    await vm.sendKey(3, label: "Home")
+                    await vm.sendKey(3, label: "remote.home")
                 }
                 remoteButton(vm.t("remote.recents"), icon: "square.on.square", tint: .purple) {
-                    await vm.sendKey(187, label: "Recents")
+                    await vm.sendKey(187, label: "remote.recents")
                 }
                 remoteButton(vm.t("remote.volUp"), icon: "speaker.wave.3.fill", tint: .teal) {
-                    await vm.sendKey(24, label: "Vol+")
+                    await vm.sendKey(24, label: "remote.volUp")
                 }
                 remoteButton(vm.t("remote.volDown"), icon: "speaker.wave.1.fill", tint: .teal) {
-                    await vm.sendKey(25, label: "Vol-")
+                    await vm.sendKey(25, label: "remote.volDown")
                 }
                 remoteButton(vm.t("remote.mute"), icon: "speaker.slash.fill", tint: .orange) {
-                    await vm.sendKey(164, label: "Mute")
+                    await vm.sendKey(164, label: "remote.mute")
                 }
                 remoteButton(vm.t("remote.power"), icon: "power", tint: .red) {
-                    await vm.sendKey(26, label: "Power")
+                    await vm.sendKey(26, label: "remote.power")
                 }
                 remoteButton(vm.t("remote.notify"), icon: "bell.badge.fill", tint: .pink) {
                     await vm.expandNotifications()
@@ -393,13 +393,13 @@ struct MirrorDashboardView: View {
                 Text(title)
                     .font(.caption.weight(.medium))
                     .foregroundColor(enabled ? .primary : .secondary)
-                    .lineLimit(1)
+                    .lineLimit(2).multilineTextAlignment(.center).minimumScaleFactor(0.85)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, minHeight: 78)
             .padding(.vertical, 12)
-            .background(Color(nsColor: .windowBackgroundColor).opacity(0.65))
+            .background(Color(nsColor: .controlBackgroundColor))
             .cornerRadius(12)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.primary.opacity(0.08), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(tint.opacity(enabled ? 0.26 : 0.08), lineWidth: 1))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)

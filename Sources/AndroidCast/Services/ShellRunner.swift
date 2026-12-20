@@ -15,7 +15,7 @@ enum ShellError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .binaryNotFound(let name):
-            return "找不到 \(name) 執行檔，請先至「設定與環境」安裝 ADB 與 scrcpy。"
+            return "\(name)"
         case .executionFailed(let detail):
             return detail
         }

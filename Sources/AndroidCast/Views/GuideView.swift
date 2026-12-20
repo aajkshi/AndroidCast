@@ -35,16 +35,16 @@ struct GuideView: View {
                 // Universal 4 Steps
                 GroupBox {
                     VStack(alignment: .leading, spacing: 14) {
-                        Label("通用 4 步驟（適用所有 Android 手機）", systemImage: "list.number")
+                        Label(vm.t("guide.universalTitle"), systemImage: "list.number")
                             .font(.headline)
 
-                        stepRow(num: "1", title: "開啟「開發人員模式」", detail: "打開手機 設定 (Settings) → 關於手機 / 關於裝置 → 連續點擊「版本號碼 (Build Number)」7 次，直到出現「您已成為開發人員」（可能需要輸入解鎖密碼）。")
+                        stepRow(num: "1", title: vm.t("guide.dev"), detail: vm.t("guide.devBody"))
                         Divider()
-                        stepRow(num: "2", title: "開啟「USB 偵錯」", detail: "回到 設定 → 系統 / 系統設定 / 其他設定 → 進入「開發人員選項 (Developer Options)」→ 打開「USB 偵錯 (USB Debugging)」。")
+                        stepRow(num: "2", title: vm.t("guide.debug"), detail: vm.t("guide.debugBody"))
                         Divider()
-                        stepRow(num: "3", title: "切換為「傳輸檔案」模式", detail: "用可傳輸資料的 USB 線接上電腦 → 從手機頂端往下滑開通知欄 → 點「透過 USB 充電中」→ 改成「傳輸檔案 / Android Auto」。")
+                        stepRow(num: "3", title: vm.t("guide.usb"), detail: vm.t("guide.usbBody"))
                         Divider()
-                        stepRow(num: "4", title: "在手機上按「允許」", detail: "手機螢幕會跳出「允許 USB 偵錯嗎？」→ 勾選「一律允許透過這台電腦進行」→ 點選「允許 (Allow)」，完成！")
+                        stepRow(num: "4", title: vm.t("guide.allow"), detail: vm.t("guide.allowBody"))
                     }
                     .padding(10)
                 }
@@ -52,21 +52,21 @@ struct GuideView: View {
                 // Brand-Specific Important Tips
                 GroupBox {
                     VStack(alignment: .leading, spacing: 14) {
-                        Label("各品牌必開設定（沒開可能會滑鼠點不動！）", systemImage: "exclamationmark.shield.fill")
+                        Label(vm.t("guide.brandTitle"), systemImage: "exclamationmark.shield.fill")
                             .font(.headline)
                             .foregroundColor(.orange)
 
                         brandCard(
                             brand: "realme / OPPO / OnePlus",
-                            tip: "開發人員選項滑到最底部，務必打開「停用權限監控 (Disable Permission Monitoring)」，否則畫面看得到但滑鼠會無法點擊！"
+                            tip: vm.t("guide.oppo")
                         )
                         brandCard(
-                            brand: "小米 / 紅米 / POCO (MIUI / HyperOS)",
-                            tip: "除了「USB 偵錯」，務必同時開啟下方的「USB 偵錯（安全設定）」與「透過 USB 安裝」，才能正常使用滑鼠與鍵盤控制。"
+                            brand: "Xiaomi / Redmi / POCO (MIUI / HyperOS)",
+                            tip: vm.t("guide.mi")
                         )
                         brandCard(
-                            brand: "Samsung 三星 / Google Pixel / Sony / ASUS",
-                            tip: "依照上方通用 4 步驟開啟即可！三星手機的「版本號碼」位於「關於手機 → 軟體資訊」內。"
+                            brand: "Samsung / Google Pixel / Sony / ASUS",
+                            tip: vm.t("guide.other", ["brands":"Samsung / Pixel / Sony / ASUS"])
                         )
                     }
                     .padding(10)
@@ -76,9 +76,9 @@ struct GuideView: View {
                 GroupBox {
                     HStack(spacing: 14) {
                         VStack(alignment: .leading, spacing: 6) {
-                            Label("插上線還是沒反應？試試這 2 招", systemImage: "stethoscope")
+                            Label(vm.t("guide.troubleTitle"), systemImage: "stethoscope")
                                 .font(.headline)
-                            Text("1. 確認使用的是「資料傳輸線」而非純充電線。\n2. 有時候瀏覽器（如 Chrome）會佔用 USB，點右側按鈕「重啟 ADB」就能立刻喚醒連線！")
+                            Text(vm.t("guide.help"))
                                 .font(.subheadline)
                                 .foregroundColor(.secondary)
                         }
@@ -87,7 +87,7 @@ struct GuideView: View {
                             Button {
                                 Task { await vm.restartADBAndRefresh() }
                             } label: {
-                                Label("一鍵重啟 ADB", systemImage: "bolt.horizontal.circle.fill")
+                                Label(vm.t("toolbar.restartADB"), systemImage: "bolt.horizontal.circle.fill")
                                     .frame(width: 140)
                             }
                             .buttonStyle(.borderedProminent)
@@ -95,7 +95,7 @@ struct GuideView: View {
                             Button {
                                 vm.selectedTab = .wireless
                             } label: {
-                                Label("改用 QR 無線連", systemImage: "qrcode")
+                                Label(vm.t("guide.qr"), systemImage: "qrcode")
                                     .frame(width: 140)
                             }
                             .buttonStyle(.bordered)

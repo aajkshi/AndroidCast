@@ -1,0 +1,49 @@
+name: AndroidCast desktop verification
+on:
+  push:
+    branches: ['test/desktop-i18n-ui-20261220']
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test Swift messages
+        run: |
+          swiftc Sources/AndroidCast/Services/L10n.swift Sources/AndroidCast/Models/Models.swift tests/mac.swift -o "$RUNNER_TEMP/verify"
+          "$RUNNER_TEMP/verify"
+      - name: Build and launch SwiftUI
+        run: |
+          bash scripts/build-app.sh
+          codesign --verify --deep --strict dist/AndroidCast.app
+          test -s dist/AndroidCast.app/Contents/Resources/AppIcon.icns
+          dist/AndroidCast.app/Contents/MacOS/AndroidCast &
+          pid=$!
+          sleep 8
+          kill -0 "$pid"
+          kill "$pid"
+          echo "PASS macOS startup"
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install renderer test dependencies
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - run: npx playwright install chromium
+      - run: node tests/renderer.cjs
+      - run: npm ci
+        working-directory: windows
+      - name: Package app without publishing
+        working-directory: windows
+        run: npx electron-builder --win --x64 --dir --publish never
+      - run: node tests/electron.cjs

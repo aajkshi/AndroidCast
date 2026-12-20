@@ -3,26 +3,69 @@ let selectedDeviceId = null;
 let toolsReady = false;
 let lastToolsInfo = { adbPath: null, scrcpyPath: null };
 let appLogs = [];
-let allowLogCollection = localStorage.getItem('androidcast.allowLogCollection') === 'true';
-let savedDevices = JSON.parse(localStorage.getItem('androidcast.saved') || '[]');
+function stored(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function persist(key,value) {
+  try { localStorage.setItem(key,value); } catch {}
+}
+let allowLogCollection = stored('androidcast.allowLogCollection') === 'true';
+let savedDevices = [];
+try {
+  const data = JSON.parse(stored('androidcast.saved') || '[]');
+  if (Array.isArray(data)) savedDevices = data.filter(d => typeof d?.address === 'string');
+} catch {}
 
 const $ = (id) => document.getElementById(id);
+let language = 'en', consentEpoch = 0;
+let activeToast = null, qrMessage = { key: 'qr.wait' };
+const email = 'aajkshi@gmail.com';
+const msg = (key, args = {}) => ({key, args});
+function t(key, args = {}) {
+  const tables = window.I18N_TABLES;
+  const template = tables[language]?.[key] || tables.en[key] || tables.en['action.noDetail'];
+  return template.replace(/\{(\w+)\}/g, (_, name) => args[name] ?? '');
+}
+const format = m => t(m.key, m.args);
+function setQR(key, args) {
+  qrMessage = msg(key, args);
+  $('qrStatusText').textContent = format(qrMessage);
+}
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function stateText(d) {
+  if (d.isMirroring) return t('hero.mirroring');
+  return t(({device:'state.ready', unauthorized:'state.auth', offline:'state.offline'})[d.state] || 'state.unknown');
+}
+function notifyError(e, key = 'action.fail') {
+  const info = String(e?.message || '');
+  if (info.endsWith('EMPTY_CLIPBOARD')) return showToast(msg('clip.empty'), true);
+  if (info.endsWith('NO_WIFI_IP')) return showToast(msg('wifi.noIP'), true);
+  // Errors may include the entire command and sensitive arguments.
+  const detail = /\b(pair|input text)\b/i.test(info) ? '' : info;
+  showToast(msg(detail ? key : 'action.noDetail', {detail}), true);
+}
 
 function appendLog(msg, level = 'INFO') {
   if (!allowLogCollection) return;
   const ts = new Date().toTimeString().slice(0, 8);
-  appLogs.unshift(`[${ts}] [${level}] ${msg}`);
+  appLogs.unshift({ts, level, msg});
   if (appLogs.length > 100) appLogs.length = 100;
 }
 
 function showToast(msg, isError = false) {
   appendLog(msg, isError ? 'ERROR' : 'INFO');
   const el = $('toastBanner');
-  el.textContent = msg;
+  activeToast = msg;
+  el.textContent = format(msg);
   el.classList.toggle('error', isError);
   el.classList.remove('hidden');
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => el.classList.add('hidden'), 4500);
+  showToast._t = setTimeout(() => { activeToast = null; el.classList.add('hidden'); }, 4500);
 }
 
 function getSettings() {
@@ -48,35 +91,25 @@ function selectedDevice() {
 function renderDevices() {
   $('deviceCount').textContent = devices.length;
   const list = $('sidebarDevices');
-  if (!devices.length) {
-    list.innerHTML = '<div class="muted-small">尚未偵測到手機</div>';
-  } else {
-    list.innerHTML = devices.map((d) => `
-      <div class="sidebar-device ${selectedDevice()?.id === d.id ? 'selected' : ''}" data-id="${d.id}">
-        <div>
-          <div class="dev-title">${d.connectionType === 'Wi-Fi' ? '📶' : '🔌'} ${d.displayName}</div>
-          <div class="dev-sub ${d.isMirroring ? 'live' : ''}">
-            ${d.isMirroring ? '● 投屏控制中' : (d.isReady ? '已連線' : '未授權（請在手機點允許）')}
-          </div>
-        </div>
-      </div>
-    `).join('');
-    list.querySelectorAll('.sidebar-device').forEach((node) => {
-      node.onclick = () => {
-        selectedDeviceId = node.dataset.id;
-        renderDevices();
-      };
-    });
+  list.replaceChildren();
+  if (!devices.length) list.append(element('div','muted-small',t('nav.noDevice')));
+  for (const d of devices) {
+    const node = element('button','sidebar-device' + (selectedDevice()?.id === d.id ? ' selected' : ''));
+    node.dataset.id = d.id;
+    node.append(element('div','dev-title',d.displayName),element('div',d.isMirroring?'dev-sub live':'dev-sub',stateText(d)));
+    node.onclick = () => { selectedDeviceId = d.id; renderDevices(); };
+    list.append(node);
   }
 
   const dev = selectedDevice();
+  document.querySelectorAll('.remote-btn').forEach(b => b.disabled = !dev?.isReady);
   const btnMirror = $('btnStartMirror');
   const btnWifi = $('btnSwitchWifi');
 
   if (!dev) {
-    $('heroDeviceName').textContent = '等待連接 Android 手機';
-    $('heroDeviceSub').textContent = '請用 USB 線連接手機（開啟「USB 偵錯」並切為傳輸檔案），或至「無線連線」配對 Wi-Fi。';
-    btnMirror.textContent = '▶ 開始控制手機';
+    $('heroDeviceName').textContent = t('hero.waitingTitle');
+    $('heroDeviceSub').textContent = t('hero.waitingSub');
+    btnMirror.textContent = t('hero.startControl');
     btnMirror.classList.remove('stop');
     btnMirror.disabled = true;
     btnWifi.classList.add('hidden');
@@ -84,14 +117,14 @@ function renderDevices() {
     $('heroDeviceName').textContent = dev.displayName;
     const parts = [
       dev.connectionType,
-      dev.isMirroring ? '投屏控制中' : (dev.isReady ? '已連線' : '未授權（請在手機點允許 USB 偵錯）')
+      stateText(dev)
     ];
-    if (dev.batteryLevel != null) parts.push(`電量 ${dev.batteryLevel}%`);
+    if (dev.batteryLevel != null) parts.push(t('state.battery',{level:dev.batteryLevel}));
     if (dev.ipAddress) parts.push(`IP ${dev.ipAddress}`);
     $('heroDeviceSub').textContent = parts.join(' · ');
 
     btnMirror.disabled = !toolsReady || !dev.isReady;
-    btnMirror.textContent = dev.isMirroring ? '⏹ 停止投屏' : '▶ 開始控制手機';
+    btnMirror.textContent = t(dev.isMirroring?'hero.stopMirror':'hero.startControl');
     btnMirror.classList.toggle('stop', dev.isMirroring);
     btnWifi.classList.toggle('hidden', !(dev.connectionType === 'USB' && dev.isReady));
   }
@@ -99,26 +132,26 @@ function renderDevices() {
 
 function renderSavedDevices() {
   const box = $('savedDevicesList');
-  if (!savedDevices.length) {
-    box.innerHTML = '<div class="muted-small">尚無記錄，Wi-Fi 連線成功後會自動記住。</div>';
-    return;
+  box.replaceChildren();
+  if (!savedDevices.length) box.append(element('div','muted-small',t('wireless.none')));
+  for (const d of savedDevices) {
+    const row = element('div','list-item');
+    const buttons = element('div','btn-row');
+    const connect = element('button','btn-sm',t('wireless.oneClickConnect'));
+    const remove = element('button','btn-sm',t('wireless.delete'));
+    connect.dataset.connect = remove.dataset.del = d.address;
+    buttons.append(connect,remove);
+    row.append(element('span','',d.name + ' (' + d.address + ')'), buttons);
+    box.append(row);
   }
-  box.innerHTML = savedDevices.map((d) => `
-    <div class="list-item">
-      <span>📶 <strong>${d.name}</strong> <span class="muted-small">(${d.address})</span></span>
-      <div class="btn-row">
-        <button class="btn-sm" data-connect="${d.address}">一鍵連線</button>
-        <button class="btn-sm" data-del="${d.address}">刪除</button>
-      </div>
-    </div>
-  `).join('');
+
   box.querySelectorAll('[data-connect]').forEach((b) => {
     b.onclick = () => connectWiFi(b.dataset.connect);
   });
   box.querySelectorAll('[data-del]').forEach((b) => {
     b.onclick = () => {
       savedDevices = savedDevices.filter((x) => x.address !== b.dataset.del);
-      localStorage.setItem('androidcast.saved', JSON.stringify(savedDevices));
+      persist('androidcast.saved', JSON.stringify(savedDevices));
       renderSavedDevices();
     };
   });
@@ -126,7 +159,7 @@ function renderSavedDevices() {
 
 function rememberDevice(name, address) {
   savedDevices = [{ name: name || address, address }, ...savedDevices.filter((x) => x.address !== address)];
-  localStorage.setItem('androidcast.saved', JSON.stringify(savedDevices));
+  persist('androidcast.saved', JSON.stringify(savedDevices));
   renderSavedDevices();
 }
 
@@ -134,8 +167,8 @@ async function refreshAll(silent = false) {
   const tools = await window.androidCast.checkTools();
   lastToolsInfo = tools;
   toolsReady = tools.isReady;
-  $('adbPathLabel').textContent = tools.adbPath || '未安裝';
-  $('scrcpyPathLabel').textContent = tools.scrcpyPath || '未安裝';
+  $('adbPathLabel').textContent = tools.adbPath || t('tools.absent');
+  $('scrcpyPathLabel').textContent = tools.scrcpyPath || t('tools.absent');
   $('missingToolsAlert').classList.toggle('hidden', toolsReady);
 
   if (!toolsReady) {
@@ -149,25 +182,25 @@ async function refreshAll(silent = false) {
     }
     renderDevices();
   } catch (e) {
-    if (!silent) showToast(`掃描失敗：${e.message}`, true);
+    if (!silent) notifyError(e,'adb.scanFail');
   }
 }
 
 async function connectWiFi(addr) {
   const target = (addr || $('inputConnectAddr').value).trim();
-  if (!target) return showToast('請輸入手機 IP 位址', true);
+  if (!target) return showToast(msg('wifi.ip'), true);
   try {
     const res = await window.androidCast.connectWiFi(target);
     rememberDevice(target, res.address);
-    showToast(`已連線至 ${res.address}`);
+    showToast(msg('wifi.connected',{address:res.address}));
     await refreshAll(true);
   } catch (e) {
-    showToast(e.message, true);
+    notifyError(e,'wifi.fail');
   }
 }
 
 // Navigation
-const tabTitles = { mirror: '投屏控制', wireless: '無線連線', files: '檔案互傳', guide: 'USB 偵錯教學', settings: '設定與回報' };
+
 let qrSession = null;
 let qrTimer = null;
 let qrPairedIP = null;
@@ -181,48 +214,57 @@ async function scanMDNS() {
 
 function renderMDNS(items) {
   const box = $('mdnsList');
-  if (!items.length) {
-    box.innerHTML = '<div class="muted-small">目前尚未在同一個 Wi-Fi 下發現開啟「無線偵錯」的手機。請先開啟手機「無線偵錯」開關再點重新掃描。</div>';
-    return;
-  }
-  box.innerHTML = items.map((item) => {
-    if (item.kind === 'connect') {
-      return `
-        <div class="list-item">
-          <span>📱 <strong>${item.serviceName}</strong> <span class="muted-small">可一鍵連線 · ${item.address}</span></span>
-          <button class="btn-primary" data-mdns-connect="${item.address}" data-mdns-name="${item.serviceName}">一鍵連線</button>
-        </div>
-      `;
+  const existing = new Map([...box.children].map(n => [n.dataset.service, n]));
+  for (const item of items) {
+    const id = JSON.stringify([item.kind, item.address]);
+    if (existing.has(id)) {
+      existing.get(id).querySelector('strong').textContent = item.serviceName;
+      existing.delete(id);
+      continue;
     }
-    return `
-      <div class="list-item">
-        <span>🔑 <strong>待配對裝置</strong> <span class="muted-small">(${item.address})</span></span>
-        <div class="btn-row">
-          <input type="text" class="mdns-code" data-addr="${item.address}" placeholder="6 位配對碼" style="width:115px;padding:5px 8px;" />
-          <button class="btn-primary" data-mdns-pair="${item.address}">配對</button>
-        </div>
-      </div>
-    `;
-  }).join('');
+    const row = element('div','list-item');
+    row.dataset.service = id;
+    const title = element('div','');
+    const detail = element('div','muted-small');
+    const actions = element('div','btn-row');
+    const button = element('button','btn-primary');
+    title.append(element('strong','',item.serviceName), detail);
+    detail.dataset.address = item.address;
+    if (item.kind === 'connect') {
+      detail.dataset.i18n = 'wireless.ready';
+      button.dataset.i18n = 'wireless.oneClickConnect';
+      button.onclick = () => connectWiFi(item.address);
+    } else {
+      detail.dataset.i18n = 'wireless.pending';
+      const input = element('input','mdns-code');
+      input.type = 'text';
+      input.inputMode = 'numeric';
+      input.dataset.placeholder = 'wireless.code';
+      actions.append(input);
+      button.dataset.i18n = 'wireless.pair';
+      button.onclick = async () => {
+        const code = input.value.trim();
+        if (!/^\d{6}$/.test(code)) return showToast(msg('wifi.code'),true);
+        try {
+          await window.androidCast.pairWiFi(item.address,code);
+          input.value = '';
+          showToast(msg('wifi.rescan'));
+          await scanMDNS();
+        } catch { showToast(msg('wifi.pairFail',{detail:item.address}),true); }
+      };
+    }
+    actions.append(button);
+    row.append(title,actions);
+    box.append(row);
+    translate(row);
+  }
+  for (const row of existing.values()) row.remove();
+  if (!items.length) {
+    const empty = element('div','muted-small',t('wireless.empty'));
+    empty.dataset.i18n = 'wireless.empty';
+    box.append(empty);
+  }
 
-  box.querySelectorAll('[data-mdns-connect]').forEach((b) => {
-    b.onclick = () => connectWiFi(b.dataset.mdnsConnect);
-  });
-  box.querySelectorAll('[data-mdns-pair]').forEach((b) => {
-    b.onclick = async () => {
-      const addr = b.dataset.mdnsPair;
-      const input = box.querySelector(`.mdns-code[data-addr="${addr}"]`);
-      const code = (input?.value || '').trim();
-      if (!code) return showToast('請輸入 6 位數配對碼', true);
-      try {
-        await window.androidCast.pairWiFi(addr, code);
-        showToast('配對成功！請點重新掃描並按「一鍵連線」');
-        await scanMDNS();
-      } catch (e) {
-        showToast(e.message, true);
-      }
-    };
-  });
 }
 
 function stopQRWatch() {
@@ -235,7 +277,7 @@ async function startQRSession() {
   qrPairedIP = null;
   qrSession = await window.androidCast.generateQR();
   $('qrImage').src = qrSession.dataUrl;
-  $('qrStatusText').textContent = '請用手機「無線偵錯 → 使用 QR 圖碼配對裝置」掃描右側圖碼...';
+  setQR('qr.scan');
 
   qrTimer = setInterval(async () => {
     if (!qrSession || !toolsReady) return;
@@ -244,13 +286,13 @@ async function startQRSession() {
     if (!qrPairedIP) {
       const match = list.find((x) => x.kind === 'pairing' && x.serviceName === qrSession.serviceName);
       if (match) {
-        $('qrStatusText').textContent = `偵測到掃碼 (${match.address})，正在自動配對...`;
+        setQR('qr.pairing',{address:match.address});
         try {
           await window.androidCast.pairWiFi(match.address, qrSession.password);
           qrPairedIP = match.ipOnly;
-          $('qrStatusText').textContent = `配對成功！正在自動連線至 ${qrPairedIP}...`;
+          setQR('qr.connecting',{address:qrPairedIP});
         } catch (e) {
-          $('qrStatusText').textContent = `配對重試中：${e.message}`;
+          setQR('qr.retry',{detail:match.address});
         }
       }
     }
@@ -261,9 +303,9 @@ async function startQRSession() {
         try {
           await window.androidCast.connectWiFi(conn.address);
           rememberDevice(conn.serviceName, conn.address);
-          $('qrStatusText').textContent = `✅ 已自動連線至 ${conn.address}！`;
+          setQR('qr.done',{address:conn.address});
           stopQRWatch();
-          showToast('QR Code 掃碼連線成功！點「開始控制手機」即可操作');
+          showToast(msg('qr.success'));
           await refreshAll(true);
           document.querySelector('.nav-item[data-tab="mirror"]')?.click();
         } catch (_) {}
@@ -282,7 +324,7 @@ document.querySelectorAll('.nav-item').forEach((btn) => {
     document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
     btn.classList.add('active');
     $(`tab-${btn.dataset.tab}`).classList.add('active');
-    $('topbarTitle').textContent = tabTitles[btn.dataset.tab];
+    $('topbarTitle').textContent = t('nav.' + btn.dataset.tab);
     if (btn.dataset.tab === 'wireless') {
       startQRSession();
       scanMDNS();
@@ -295,13 +337,13 @@ document.querySelectorAll('.nav-item').forEach((btn) => {
 // Topbar & Hero actions
 $('btnRefresh').onclick = () => refreshAll(false);
 $('btnRestartADB').onclick = async () => {
-  showToast('正在重啟 ADB 服務...');
+  showToast(msg('adb.restart'));
   try {
     await window.androidCast.restartADB();
     await refreshAll(true);
-    showToast('ADB 服務已重啟');
+    showToast(msg('adb.done'));
   } catch (e) {
-    showToast(e.message, true);
+    notifyError(e,'adb.fail');
   }
 };
 
@@ -310,24 +352,24 @@ $('btnStartMirror').onclick = async () => {
   if (!dev) return;
   try {
     const res = await window.androidCast.toggleMirror(dev, getSettings());
-    showToast(res.running ? `已啟動 ${dev.displayName} 投屏控制！` : '已停止投屏');
+    showToast(!res.running ? msg('mirror.stop') : res.recordPath ? msg('mirror.record',{file:res.recordPath.split(/[\\/]/).pop()}) : msg('mirror.started',{device:dev.displayName}));
     await refreshAll(true);
   } catch (e) {
-    showToast(e.message, true);
+    notifyError(e,dev.isMirroring?'mirror.stopFail':'mirror.fail');
   }
 };
 
 $('btnSwitchWifi').onclick = async () => {
   const dev = selectedDevice();
   if (!dev) return;
-  showToast('正在切換為 Wi-Fi 無線模式...');
+  showToast(msg('wifi.switch'));
   try {
     const res = await window.androidCast.switchToWiFi(dev.id, dev.ipAddress);
     rememberDevice(dev.displayName, res.address);
-    showToast(`已無線連線至 ${res.address}，現在可以拔掉 USB 線囉！`);
+    showToast(msg('wifi.unplug',{address:res.address}));
     await refreshAll(true);
   } catch (e) {
-    showToast(e.message, true);
+    notifyError(e,'wifi.switchFail');
   }
 };
 
@@ -335,11 +377,11 @@ $('btnSwitchWifi').onclick = async () => {
 document.querySelectorAll('.remote-btn[data-key]').forEach((btn) => {
   btn.onclick = async () => {
     const dev = selectedDevice();
-    if (!dev || !dev.isReady) return showToast('請先連接已授權的 Android 手機', true);
+    if (!dev || !dev.isReady) return showToast(msg('action.need'), true);
     try {
       await window.androidCast.sendKey(dev.id, parseInt(btn.dataset.key, 10));
     } catch (e) {
-      showToast(e.message, true);
+    notifyError(e,'action.keyFail');
     }
   };
 });
@@ -347,28 +389,28 @@ document.querySelectorAll('.remote-btn[data-key]').forEach((btn) => {
 $('btnNotify').onclick = async () => {
   const dev = selectedDevice();
   if (!dev || !dev.isReady) return;
-  await window.androidCast.expandNotifications(dev.id);
+  try { await window.androidCast.expandNotifications(dev.id); } catch (e) { notifyError(e); }
 };
 
 $('btnScreenshot').onclick = async () => {
   const dev = selectedDevice();
-  if (!dev || !dev.isReady) return showToast('請先連接手機', true);
+  if (!dev || !dev.isReady) return showToast(msg('action.select'), true);
   try {
     const res = await window.androidCast.takeScreenshot(dev.id);
-    showToast(`截圖已儲存並複製到剪貼簿：${res.fileName}`);
+    showToast(msg(res.copied?'shot.copied':'shot.saved',{file:res.fileName}));
   } catch (e) {
-    showToast(e.message, true);
+    notifyError(e,'shot.fail');
   }
 };
 
 $('btnPasteClip').onclick = async () => {
   const dev = selectedDevice();
-  if (!dev || !dev.isReady) return showToast('請先連接手機', true);
+  if (!dev || !dev.isReady) return showToast(msg('action.select'), true);
   try {
     await window.androidCast.pasteClipboard(dev.id);
-    showToast('已送出剪貼簿文字至手機');
+    showToast(msg('clip.sent'));
   } catch (e) {
-    showToast(e.message, true);
+    notifyError(e);
   }
 };
 
@@ -381,32 +423,36 @@ $('btnWifiConnect').onclick = () => connectWiFi();
 $('btnWifiPair').onclick = async () => {
   const addr = $('inputPairAddr').value.trim();
   const code = $('inputPairCode').value.trim();
-  if (!addr || !code) return showToast('請輸入配對 IP:Port 與 6 位數配對碼', true);
+  if (!addr || !/^\d{6}$/.test(code)) return showToast(msg('wifi.pairInput'), true);
   try {
     await window.androidCast.pairWiFi(addr, code);
-    showToast('配對成功！請接著使用手機顯示的 IP:Port 連線');
+    showToast(msg('wifi.next'));
     $('inputPairCode').value = '';
   } catch (e) {
-    showToast(e.message, true);
+    showToast(msg('wifi.pairFail',{detail:addr}),true);
   }
 };
 
 // File transfer
 async function pushFilePaths(paths) {
   const dev = selectedDevice();
-  if (!dev || !dev.isReady) return showToast('請先連接 Android 手機再傳送檔案', true);
+  if (!dev || !dev.isReady) return showToast(msg('files.need'), true);
   if (!paths.length) return;
-  showToast(`正在傳送 ${paths.length} 個檔案...`);
+  showToast(msg('files.sending',{count:paths.length}));
   const results = await window.androidCast.pushFiles(dev.id, paths);
   const box = $('transferList');
   if (box.querySelector('.muted-small')) box.innerHTML = '';
   for (const r of results) {
     const row = document.createElement('div');
     row.className = 'list-item';
-    row.innerHTML = `<span>📄 ${r.name}</span><span style="color:${r.ok ? '#34d399' : '#f87171'}">${r.msg}</span>`;
+    const result = element('span',r.ok?'success':'failure');
+    result.dataset.i18n = r.ok ? r.key : 'files.failed';
+    result.dataset.detail = r.ok ? '' : r.msg;
+    row.append(element('span','',r.name), result);
+    translate(row);
     box.prepend(row);
   }
-  showToast('檔案處理完成');
+  showToast(msg('files.processed'));
 }
 
 $('btnPickFiles').onclick = async () => {
@@ -434,41 +480,41 @@ $('btnAuthorFooter').onclick = () => {
 $('btnCopyEmail').onclick = async () => {
   try {
     await navigator.clipboard.writeText('aajkshi@gmail.com');
-    showToast('已複製作者信箱：aajkshi@gmail.com');
+    showToast(msg('author.copied',{email}));
   } catch (_) {
-    showToast('作者信箱：aajkshi@gmail.com');
+    showToast(msg('author.email',{email}));
   }
 };
 
 async function buildDiagnosticReport() {
   const sys = await window.androidCast.getSystemInfo();
-  const note = ($('inputBugNote')?.value || '').trim() || '（請在此簡述遇到的狀況）';
+  const note = ($('inputBugNote')?.value || '').trim() || t('report.blank');
   const s = getSettings();
   const devLines = devices.length
     ? devices.map((d) => `- ${d.displayName} | serial=${d.id} | type=${d.connectionType} | state=${d.state} | ip=${d.ipAddress || 'N/A'} | mirroring=${d.isMirroring}`).join('\n')
-    : '- 目前未偵測到任何裝置';
-  const logText = appLogs.length ? appLogs.slice(0, 40).join('\n') : '(尚無系統日誌)';
+    : '- ' + t('nav.noDevice');
+  const logText = appLogs.length ? appLogs.slice(0,40).map(l => `[${l.ts}] [${l.level}] ${format(l.msg)}`).join('\n') : t('logs.empty');
 
-  return `# AndroidCast 問題回報與診斷日誌
+  return `# AndroidCast ${t('report.heading')}
 
-## 1. 問題描述
+## 1. ${t('report.description')}
 ${note}
 
-## 2. 環境資訊
-- **App 版本**：AndroidCast for Windows v${sys.appVersion}
-- **回報時間**：${new Date().toLocaleString()}
-- **作業系統**：${sys.platform} (${sys.arch}) ${sys.osRelease}
-- **ADB 路徑**：${lastToolsInfo.adbPath || '未偵測到'}
-- **scrcpy 路徑**：${lastToolsInfo.scrcpyPath || '未偵測到'}
+## 2. ${t('report.environment')}
+- **${t('report.version')}**: AndroidCast for Windows v${sys.appVersion}
+- **${t('report.time')}**: ${new Date().toLocaleString(language)}
+- **${t('report.os')}**: ${sys.platform} (${sys.arch}) ${sys.osRelease}
+- **${t('report.path',{tool:'ADB'})}**: ${lastToolsInfo.adbPath || t('tools.absent')}
+- **${t('report.path',{tool:'scrcpy'})}**: ${lastToolsInfo.scrcpyPath || t('tools.absent')}
 
-## 3. 裝置狀態
+## 3. ${t('report.devices')}
 ${devLines}
 
-## 4. 目前投屏設定
-- 解析度上限：${s.maxResolution} | 編碼：${s.videoCodec} | FPS：${s.maxFPS} | 位元率：${s.bitRateMbps}M
-- 音訊同步：${s.enableAudio} | 剪貼簿同步：${s.autoSyncClipboard} | 關閉手機螢幕：${s.turnScreenOff}
+## 4. ${t('report.settings')}
+- ${t('video.res')}: ${s.maxResolution} | ${t('video.codec')}: ${s.videoCodec} | FPS: ${s.maxFPS} | ${t('video.rate')}: ${s.bitRateMbps}
+- ${t('report.audio')}: ${s.enableAudio} | ${t('report.clip')}: ${s.autoSyncClipboard} | ${t('report.off')}: ${s.turnScreenOff}
 
-## 5. 最近系統與錯誤日誌 (Logs)
+## 5. ${t('report.logs')}
 \`\`\`text
 ${logText}
 \`\`\`
@@ -485,13 +531,14 @@ function syncLogConsentUI() {
 
 $('optLogConsent').onchange = (e) => {
   allowLogCollection = Boolean(e.target.checked);
-  localStorage.setItem('androidcast.allowLogCollection', String(allowLogCollection));
+  consentEpoch++;
+  persist('androidcast.allowLogCollection', String(allowLogCollection));
   if (!allowLogCollection) {
     appLogs = [];
-    showToast('已關閉日誌收集並清空本機暫存日誌');
+    showToast(msg('logs.cleared'));
   } else {
-    appendLog('使用者已同意開啟本機錯誤診斷日誌收集', 'INFO');
-    showToast('已開啟本機錯誤診斷日誌收集（僅本機暫存，不會自動上傳）');
+    appendLog(msg('logs.consent'), 'INFO');
+    showToast(msg('logs.enabled'));
   }
   syncLogConsentUI();
 };
@@ -499,32 +546,37 @@ $('optLogConsent').onchange = (e) => {
 async function triggerBugReportEmail() {
   if (!allowLogCollection) {
     document.querySelector('.nav-item[data-tab="settings"]')?.click();
-    showToast('目前未同意收集診斷日誌（預設關閉），請先開啟同意開關', true);
+    showToast(msg('logs.required'), true);
     return;
   }
+  const token = consentEpoch;
   const report = await buildDiagnosticReport();
-  await window.androidCast.sendBugReportEmail(report);
-  showToast('已開啟寄信視窗並將完整診斷日誌複製到剪貼簿！');
+  if (token !== consentEpoch || !allowLogCollection) return;
+  try { await window.androidCast.sendBugReportEmail(report,language); } catch { return showToast(msg('mail.failed'),true); }
+  showToast(msg('report.open'));
 }
 
 $('btnTopBugReport').onclick = triggerBugReportEmail;
 $('btnSendBugEmail').onclick = triggerBugReportEmail;
 $('btnCopyBugReport').onclick = async () => {
   if (!allowLogCollection) {
-    showToast('目前未同意收集診斷日誌（預設關閉），請先開啟同意開關', true);
+    showToast(msg('logs.required'), true);
     return;
   }
+  const token = consentEpoch;
   const report = await buildDiagnosticReport();
-  await navigator.clipboard.writeText(report);
-  showToast('已複製完整錯誤診斷日誌到剪貼簿！');
+  if (token !== consentEpoch || !allowLogCollection) return;
+  try { await navigator.clipboard.writeText(report); } catch { return showToast(msg('clip.failed'),true); }
+  showToast(msg('report.copy'));
 };
 $('btnGuideRestartADB').onclick = () => $('btnRestartADB').click();
 
 syncLogConsentUI();
 
 function detectDefaultLang() {
-  const saved = localStorage.getItem('androidcast.lang');
-  if (saved && window.I18N_TABLES?.[saved]) return saved;
+  let saved;
+  try { saved = localStorage.getItem('androidcast.lang'); } catch {}
+  if (saved && Object.hasOwn(window.I18N_TABLES,saved)) return saved;
   const nav = (navigator.language || 'en').toLowerCase();
   if (nav.startsWith('zh-tw') || nav.startsWith('zh-hk') || nav.startsWith('zh-hant')) return 'zh-TW';
   if (nav.startsWith('zh')) return 'zh-CN';
@@ -532,20 +584,37 @@ function detectDefaultLang() {
   return 'en';
 }
 
-function applyLanguage(lang) {
-  const table = window.I18N_TABLES?.[lang] || window.I18N_TABLES?.['en'] || {};
-  document.querySelectorAll('[data-i18n]').forEach((el) => {
-    const key = el.getAttribute('data-i18n');
-    if (table[key]) el.textContent = table[key];
+function translate(root) {
+  root.querySelectorAll('[data-i18n]').forEach(el => {
+    el.textContent = t(el.dataset.i18n,el.dataset);
   });
-  const sel = $('langSelect');
-  if (sel) sel.value = lang;
-  localStorage.setItem('androidcast.lang', lang);
+  root.querySelectorAll('[data-title]').forEach(el => {
+    el.title = t(el.dataset.title);
+    el.setAttribute('aria-label',el.title);
+  });
+  root.querySelectorAll('[data-placeholder]').forEach(el => {
+    el.placeholder = t(el.dataset.placeholder);
+    el.setAttribute('aria-label',el.placeholder);
+  });
 }
-
-$('langSelect').onchange = (e) => applyLanguage(e.target.value);
+function applyLanguage(lang, save = false) {
+  language = Object.hasOwn(window.I18N_TABLES,lang) ? lang : 'en';
+  document.documentElement.lang = language;
+  document.title = t('window.title');
+  $('langSelect').value = language;
+  if (save) {
+    try { localStorage.setItem('androidcast.lang',language); } catch {}
+  }
+  translate(document);
+  $('topbarTitle').textContent = t('nav.' + document.querySelector('.nav-item.active').dataset.tab);
+  $('qrStatusText').textContent = format(qrMessage);
+  $('adbPathLabel').textContent = lastToolsInfo.adbPath || t('tools.absent');
+  $('scrcpyPathLabel').textContent = lastToolsInfo.scrcpyPath || t('tools.absent');
+  if (activeToast) $('toastBanner').textContent = format(activeToast);
+  renderDevices();
+  renderSavedDevices();
+}
+$('langSelect').onchange = e => applyLanguage(e.target.value,true);
 applyLanguage(detectDefaultLang());
-
-renderSavedDevices();
 refreshAll(true);
-setInterval(() => refreshAll(true), 3500);
+setInterval(() => refreshAll(true),3500);

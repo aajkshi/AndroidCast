@@ -24,7 +24,7 @@ struct AndroidCastApp: App {
     private let vm = AppViewModel()
 
     var body: some Scene {
-        WindowGroup("AndroidCast - Mac 控制 Android") {
+        WindowGroup("AndroidCast") {
             MainView(vm: vm)
                 .onAppear {
                     let scrcpy = vm.scrcpyService

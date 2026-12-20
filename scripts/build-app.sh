@@ -15,7 +15,7 @@ BIN_PATH="$(swift build -c release --disable-sandbox --show-bin-path)/${APP_NAME
 
 echo ">>> 2/4 產生專屬 App 圖示 (AppIcon.icns)..."
 mkdir -p "$PROJECT_DIR/dist"
-swift "$PROJECT_DIR/scripts/generate-icon.swift" "$BASE_PNG"
+cp "$PROJECT_DIR/windows/renderer/AndroidCast.png" "$BASE_PNG"
 rm -rf "$ICONSET_DIR"
 mkdir -p "$ICONSET_DIR"
 for sz in 16 32 128 256 512; do

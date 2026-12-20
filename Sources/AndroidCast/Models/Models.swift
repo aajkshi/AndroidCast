@@ -18,12 +18,12 @@ enum DeviceState: String, Codable {
     case offline = "offline"
     case unknown = "unknown"
 
-    var displayText: String {
+    var displayKey: String {
         switch self {
-        case .device: return "已連線"
-        case .unauthorized: return "未授權（請在手機點選允許 USB 偵錯）"
-        case .offline: return "離線"
-        case .unknown: return "未知狀態"
+        case .device: return "state.ready"
+        case .unauthorized: return "state.auth"
+        case .offline: return "state.offline"
+        case .unknown: return "state.unknown"
         }
     }
 
@@ -79,12 +79,12 @@ enum VideoResolution: Int, CaseIterable, Codable, Identifiable {
     case p1024 = 1024
 
     var id: Int { rawValue }
-    var label: String {
+    func label(_ lang: AppLanguage) -> String {
         switch self {
-        case .original: return "原始解析度"
+        case .original: return L10n.t("video.original", lang)
         case .p1920: return "1080p (1920)"
         case .p1280: return "720p (1280)"
-        case .p1024: return "流暢 (1024)"
+        case .p1024: return L10n.t("video.smooth", lang)
         }
     }
 }
@@ -94,10 +94,10 @@ enum VideoCodec: String, CaseIterable, Codable, Identifiable {
     case h265 = "h265"
 
     var id: String { rawValue }
-    var label: String {
+    func label(_ lang: AppLanguage) -> String {
         switch self {
-        case .h264: return "H.264（相容性最佳）"
-        case .h265: return "H.265 / HEVC（畫質高、省頻寬）"
+        case .h264: return L10n.t("video.h264", lang)
+        case .h265: return L10n.t("video.h265", lang)
         }
     }
 }
@@ -123,8 +123,8 @@ enum TransferDirection: String {
 
 enum TransferStatus: Equatable {
     case inProgress
-    case success(String)
-    case failed(String)
+    case success(UIMessage)
+    case failed(UIMessage)
 }
 
 struct TransferItem: Identifiable {
@@ -153,7 +153,7 @@ enum LogLevel {
 struct AppLogEntry: Identifiable {
     let id = UUID()
     let timestamp: Date = Date()
-    let message: String
+    let message: UIMessage
     let level: LogLevel
 }
 

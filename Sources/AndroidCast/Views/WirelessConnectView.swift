@@ -79,7 +79,7 @@ struct WirelessConnectView: View {
                             .controlSize(.small)
                             .colorScheme(.dark)
                     }
-                    Text(vm.qrStatusText)
+                    Text(vm.qrStatusText.text(vm.language))
                         .font(.caption.weight(.medium))
                         .foregroundColor(.white.opacity(0.95))
                 }
@@ -88,7 +88,7 @@ struct WirelessConnectView: View {
                 Button {
                     vm.startQRPairingSession()
                 } label: {
-                    Label("重新產生 QR Code", systemImage: "arrow.clockwise")
+                    Label(vm.t("wireless.regenQR"), systemImage: "arrow.clockwise")
                         .font(.caption.bold())
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
@@ -112,7 +112,7 @@ struct WirelessConnectView: View {
                 } else {
                     ProgressView().frame(width: 156, height: 156)
                 }
-                Text("Android 11+ 原生支援")
+                Text(vm.t("wireless.os"))
                     .font(.caption2.bold())
                     .foregroundColor(.secondary)
             }
@@ -140,7 +140,7 @@ struct WirelessConnectView: View {
         return GroupBox {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Label("附近已開啟無線偵錯的手機（免查 IP / Port）", systemImage: "wifi.circle.fill")
+                    Label(vm.t("wireless.nearbyTitle"), systemImage: "wifi.circle.fill")
                         .font(.headline)
                     Spacer()
                     if vm.isScanningMDNS {
@@ -149,7 +149,7 @@ struct WirelessConnectView: View {
                 }
 
                 if connectable.isEmpty && pairable.isEmpty {
-                    Text("目前尚未在同一個 Wi-Fi 下發現開啟「無線偵錯」的手機。請先開啟手機的「無線偵錯」開關，再點右上角「掃描附近手機」。")
+                    Text(vm.t("wireless.empty"))
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .padding(.vertical, 6)
@@ -161,12 +161,12 @@ struct WirelessConnectView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.serviceName)
                                     .font(.body.weight(.medium))
-                                Text("可一鍵連線 · \(item.address)")
+                                Text(vm.t("wireless.ready", ["address":item.address]))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             }
                             Spacer()
-                            Button("一鍵連線") {
+                            Button(vm.t("wireless.oneClickConnect")) {
                                 Task { await vm.connectWiFi(address: item.address) }
                             }
                             .buttonStyle(.borderedProminent)
@@ -181,17 +181,17 @@ struct WirelessConnectView: View {
                             Image(systemName: "key.fill")
                                 .foregroundColor(.orange)
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("待配對裝置 (\(item.address))")
+                                Text(vm.t("wireless.pending", ["address":item.address]))
                                     .font(.body.weight(.medium))
-                                Text("輸入手機畫面上的 6 位配對碼即可完成配對")
+                                Text(vm.t("wireless.hint"))
                                     .font(.caption)
                                     .foregroundColor(.secondary)
                             }
                             Spacer()
-                            TextField("6 位配對碼", text: $vm.pairCode)
+                            TextField(vm.t("wireless.code"), text: $vm.pairCode)
                                 .textFieldStyle(.roundedBorder)
                                 .frame(width: 110)
-                            Button("配對") {
+                            Button(vm.t("wireless.pair")) {
                                 vm.pairAddress = item.address
                                 Task { await vm.pairWiFi() }
                             }
@@ -210,16 +210,16 @@ struct WirelessConnectView: View {
         GroupBox {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Label("已記住的常用裝置", systemImage: "star.fill")
+                    Label(vm.t("wireless.savedTitle"), systemImage: "star.fill")
                         .font(.headline)
                     Spacer()
-                    Text("共 \(vm.savedDevices.count) 台")
+                    Text(vm.t("wireless.count", ["count":String(vm.savedDevices.count)]))
                         .font(.caption)
                         .foregroundColor(.secondary)
                 }
 
                 if vm.savedDevices.isEmpty {
-                    Text("尚無記錄。成功透過 Wi-Fi 連線後會自動記住裝置，下次可直接一鍵重連。")
+                    Text(vm.t("wireless.none"))
                         .font(.subheadline)
                         .foregroundColor(.secondary)
                         .padding(.vertical, 6)
@@ -236,7 +236,7 @@ struct WirelessConnectView: View {
                                     .foregroundColor(.secondary)
                             }
                             Spacer()
-                            Button("一鍵連線") {
+                            Button(vm.t("wireless.oneClickConnect")) {
                                 Task { await vm.connectWiFi(address: saved.address) }
                             }
                             .buttonStyle(.bordered)
@@ -257,12 +257,12 @@ struct WirelessConnectView: View {
     }
 
     private var manualConnectCard: some View {
-        DisclosureGroup("進階：手動輸入 IP 與配對碼") {
+        DisclosureGroup(vm.t("wireless.manualTitle")) {
             VStack(alignment: .leading, spacing: 14) {
                 HStack {
-                    TextField("連線 IP:Port（例如 192.168.1.50:5555）", text: $vm.connectAddress)
+                    TextField(vm.t("wireless.addr", ["example":"192.168.1.50:5555"]), text: $vm.connectAddress)
                         .textFieldStyle(.roundedBorder)
-                    Button("直接連線") {
+                    Button(vm.t("wireless.direct")) {
                         Task { await vm.connectWiFi() }
                     }
                     .buttonStyle(.borderedProminent)
@@ -270,12 +270,12 @@ struct WirelessConnectView: View {
                 }
 
                 HStack {
-                    TextField("配對 IP:Port（例 192.168.1.50:37891）", text: $vm.pairAddress)
+                    TextField(vm.t("wireless.pairAddr", ["example":"192.168.1.50:37891"]), text: $vm.pairAddress)
                         .textFieldStyle(.roundedBorder)
-                    TextField("6 位配對碼", text: $vm.pairCode)
+                    TextField(vm.t("wireless.code"), text: $vm.pairCode)
                         .textFieldStyle(.roundedBorder)
                         .frame(width: 120)
-                    Button("手動配對") {
+                    Button(vm.t("wireless.manual")) {
                         Task { await vm.pairWiFi() }
                     }
                     .buttonStyle(.bordered)

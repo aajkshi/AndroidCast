@@ -131,7 +131,7 @@ final class ADBService {
         let res = try await ShellRunner.run(executablePath: adb, arguments: ["connect", normalized])
         let output = (res.stdout + " " + res.stderr).trimmingCharacters(in: .whitespacesAndNewlines)
         if !res.isSuccess || output.lowercased().contains("failed") || output.lowercased().contains("cannot") {
-            throw ShellError.executionFailed(output.isEmpty ? "連線失敗" : output)
+            throw ShellError.executionFailed(output.isEmpty ? "adb connect" : output)
         }
         return output
     }
@@ -147,7 +147,7 @@ final class ADBService {
         let res = try await ShellRunner.run(executablePath: adb, arguments: ["pair", address, code])
         let output = (res.stdout + " " + res.stderr).trimmingCharacters(in: .whitespacesAndNewlines)
         if !res.isSuccess || output.lowercased().contains("failed") {
-            throw ShellError.executionFailed(output.isEmpty ? "配對失敗" : output)
+            throw ShellError.executionFailed(output.isEmpty ? "adb pair" : output)
         }
         return output
     }
@@ -223,7 +223,7 @@ final class ADBService {
             arguments: ["-s", serial, "exec-out", "screencap", "-p"]
         )
         guard res.exitCode == 0, !res.data.isEmpty else {
-            throw ShellError.executionFailed(res.stderr.isEmpty ? "截圖失敗" : res.stderr)
+            throw ShellError.executionFailed(res.stderr.isEmpty ? "adb screencap" : res.stderr)
         }
         try FileManager.default.createDirectory(
             at: saveURL.deletingLastPathComponent(),
@@ -284,7 +284,7 @@ final class ADBService {
             if name == "." || name == ".." { continue }
 
             let isDir = perms.hasPrefix("d")
-            let sizeText = isDir ? "資料夾" : ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)
+            let sizeText = isDir ? "" : ByteCountFormatter.string(fromByteCount: sizeBytes, countStyle: .file)
             items.append(RemoteFileItem(
                 name: name,
                 path: cleanDir + name,
